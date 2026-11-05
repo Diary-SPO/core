@@ -114,12 +114,15 @@ const runGradeCheck = async (force = false) => {
     return
   }
 
+  const origin = baseUrl.replace(/\/$/, '')
   const response = await fetch(
-    `${baseUrl.replace(/\/$/, '')}/services/reports/current/performance/${studentId}`,
+    `${origin}/services/reports/current/performance/${studentId}`,
     {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json;charset=UTF-8',
+        // Как в DiaryClient: Wallarm на части регионов режет API без Referer.
+        Referer: `${origin}/`,
         Cookie: cookie
       }
     }

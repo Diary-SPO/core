@@ -313,10 +313,12 @@ export const findWorkingRegion = async (
         while (index < queue.length) {
           const url = queue[index++]
           try {
+            const origin = normalizeBaseUrl(url)
             const response = await withTimeout(
               CapacitorHttp.request({
                 method: 'GET',
-                url: `${normalizeBaseUrl(url)}/services/security/esia-settings`,
+                url: `${origin}/services/security/esia-settings`,
+                headers: withDiaryReferer(origin),
                 connectTimeout,
                 readTimeout
               }),
@@ -383,6 +385,15 @@ const normalizeBaseUrl = (value: string): string => {
 
   return url.origin
 }
+
+// Wallarm на части регионов (Калуга) режет API без Referer.
+const withDiaryReferer = (
+  baseUrl: string,
+  headers: Record<string, string> = {}
+): Record<string, string> => ({
+  ...headers,
+  Referer: `${normalizeBaseUrl(baseUrl)}/`
+})
 
 let activeBaseUrl = normalizeBaseUrl(
   localStorage.getItem(baseUrlStorageKey) || defaultBaseUrl
@@ -591,10 +602,10 @@ const createTransport = (baseUrl: string): DiaryHttpTransport => ({
       const response = await CapacitorHttp.request({
         method,
         url,
-        headers: {
+        headers: withDiaryReferer(baseUrl, {
           ...headers,
           ...(shouldUseStoredCookie ? { Cookie: storedCookie } : {})
-        },
+        }),
         data: body,
         connectTimeout,
         readTimeout

@@ -233,10 +233,15 @@ export class DiaryClient {
     path: string,
     options: { method?: 'GET' | 'POST'; body?: unknown } = {}
   ): Promise<DiaryHttpResponse<T>> {
+    const origin = this.baseUrl.replace(/\/$/, '')
     const response = await this.transport.request<T>({
       method: options.method ?? 'GET',
-      url: `${this.baseUrl.replace(/\/$/, '')}${path}`,
-      headers: JSON_HEADERS,
+      url: `${origin}${path}`,
+      headers: {
+        ...JSON_HEADERS,
+        // Wallarm на части регионов (Калуга) режет API-POST без Referer.
+        Referer: `${origin}/`
+      },
       body: options.body
     })
 
