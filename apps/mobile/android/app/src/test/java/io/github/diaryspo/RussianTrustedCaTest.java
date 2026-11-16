@@ -123,11 +123,9 @@ public class RussianTrustedCaTest {
         if (platform == null) {
             throw new IllegalStateException("No X509TrustManager");
         }
-        // Как в приложении: system+НУЦ, плюс допуск только NotAfter.
+        // Как в приложении: system+НУЦ, плюс fallback без NotAfter.
         TrustManager[] managers =
-                new TrustManager[] {
-                    new ExpiryTolerantSsl.ExpiryTolerantTrustManager(platform, keyStore)
-                };
+                new TrustManager[] {new ExpiryTolerantSsl.DiaryTrustManager(platform, keyStore)};
         SSLContext context = SSLContext.getInstance("TLS");
         context.init(null, managers, null);
         return context;

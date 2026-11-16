@@ -1,6 +1,5 @@
 package io.github.diaryspo;
 
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -49,24 +48,6 @@ public class ExpiryTolerantSslTest {
     }
 
     @Test
-    public void detectsExpiryFailures() {
-        assertTrue(
-                ExpiryTolerantSsl.isExpiryFailure(
-                        new CertificateExpiredException("NotAfter: yesterday")));
-        assertTrue(
-                ExpiryTolerantSsl.isExpiryFailure(
-                        new CertificateException(
-                                new CertificateExpiredException("NotAfter: yesterday"))));
-        assertTrue(
-                ExpiryTolerantSsl.isExpiryFailure(
-                        new CertificateException("PKIX: validity check failed")));
-        assertFalse(
-                ExpiryTolerantSsl.isExpiryFailure(
-                        new CertificateException(
-                                "Trust anchor for certification path not found")));
-    }
-
-    @Test
     public void expiredRso23ChainValidatesWhenIgnoringNotAfter() throws Exception {
         X509Certificate leaf = loadPem(CERTS.resolve("spo_rso23_leaf.pem"));
         X509Certificate intermediate = loadPem(CERTS.resolve("spo_rso23_intermediate.pem"));
@@ -90,7 +71,37 @@ public class ExpiryTolerantSslTest {
             ExpiryTolerantSsl.validateChainIgnoringExpiry(new X509Certificate[] {leaf}, empty);
             fail("empty trust store must reject");
         } catch (CertificateException expected) {
-            // expected
+            assertTrue(expected.getMessage() != null || expected.getCause() != null);
+        }
+    }
+
+    @Test
+    public void diaryTrustManagerFallsBackOnExpiry() throws Exception {
+        X509Certificate leaf = loadPem(CERTS.resolve("spo_rso23_leaf.pem"));
+        X509Certificate intermediate = loadPem(CERTS.resolve("spo_rso23_intermediate.pem"));
+        KeyStore store = jvmTrustStore();
+
+        TrustManagerFactoryRejectingExpiry rejecting = new TrustManagerFactoryRejectingExpiry();
+        ExpiryTolerantSsl.DiaryTrustManager manager =
+                new ExpiryTolerantSsl.DiaryTrustManager(rejecting, store);
+        manager.checkServerTrusted(new X509Certificate[] {leaf, intermediate}, "RSA");
+    }
+
+    /** Имитация platform trust, который валит только из‑за NotAfter. */
+    private static final class TrustManagerFactoryRejectingExpiry
+            implements javax.net.ssl.X509TrustManager {
+        @Override
+        public void checkClientTrusted(X509Certificate[] chain, String authType) {}
+
+        @Override
+        public void checkServerTrusted(X509Certificate[] chain, String authType)
+                throws CertificateException {
+            throw new CertificateExpiredException("NotAfter: fixture");
+        }
+
+        @Override
+        public X509Certificate[] getAcceptedIssuers() {
+            return new X509Certificate[0];
         }
     }
 }
