@@ -11,6 +11,7 @@ public final class DiaryApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        ExpiryTolerantSsl.install(this);
 
         if (!BuildConfig.APPMETRICA_API_KEY.isEmpty()) {
             AppMetricaConfig config = AppMetricaConfig

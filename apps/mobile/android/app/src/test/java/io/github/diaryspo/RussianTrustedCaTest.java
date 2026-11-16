@@ -22,7 +22,9 @@ import java.util.Set;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLHandshakeException;
+import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
 import org.junit.Test;
 
 /**
@@ -111,8 +113,23 @@ public class RussianTrustedCaTest {
         TrustManagerFactory tmf =
                 TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         tmf.init(keyStore);
+        X509TrustManager platform = null;
+        for (TrustManager manager : tmf.getTrustManagers()) {
+            if (manager instanceof X509TrustManager) {
+                platform = (X509TrustManager) manager;
+                break;
+            }
+        }
+        if (platform == null) {
+            throw new IllegalStateException("No X509TrustManager");
+        }
+        // Как в приложении: system+НУЦ, плюс допуск только NotAfter.
+        TrustManager[] managers =
+                new TrustManager[] {
+                    new ExpiryTolerantSsl.ExpiryTolerantTrustManager(platform, keyStore)
+                };
         SSLContext context = SSLContext.getInstance("TLS");
-        context.init(null, tmf.getTrustManagers(), null);
+        context.init(null, managers, null);
         return context;
     }
 

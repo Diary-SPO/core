@@ -12,6 +12,15 @@ import { emitRequestFailed, hasAuthData } from '../session'
 
 const errorIcon = <Icon28ErrorCircleOutline fill={VKUI_RED} />
 
+const readErrorMessage = (response: {
+  error?: { value?: unknown } | null
+}): string | null => {
+  const value = response.error?.value
+  if (value instanceof Error) return value.message
+  if (typeof value === 'string') return value
+  return null
+}
+
 export const handleResponse = <T extends object>(
   /** Ответ от сервера **/
   response: T,
@@ -33,7 +42,7 @@ export const handleResponse = <T extends object>(
   if (!response) {
     // После выхода залетевшие ответы молча гасим.
     if (hasAuthData()) {
-      emitRequestFailed(0)
+      emitRequestFailed(0, 'Пустой ответ запроса внутри приложения')
       showSnackbar?.({
         before: errorIcon,
         title: 'Ошибка при попытке сделать запрос',
@@ -55,6 +64,7 @@ export const handleResponse = <T extends object>(
   }
 
   console.log('%c[handleResponse]', 'color: violet', response.status)
+  const message = readErrorMessage(response)
 
   switch (response.status) {
     case HTTP_STATUSES.RATE_LIMIT:
@@ -68,7 +78,7 @@ export const handleResponse = <T extends object>(
 
       // Сессию разбирает SessionGuardian, тут только уведомляем.
       if (hasAuthData()) {
-        emitRequestFailed(response.status)
+        emitRequestFailed(response.status, message)
         showSnackbar?.({
           before: errorIcon,
           title: 'Ошибка при попытке сделать запрос',
@@ -82,7 +92,7 @@ export const handleResponse = <T extends object>(
       }
 
       if (hasAuthData()) {
-        emitRequestFailed(response.status)
+        emitRequestFailed(response.status, message)
         showSnackbar?.({
           before: errorIcon,
           title: 'Ошибка при попытке сделать запрос',
@@ -93,7 +103,7 @@ export const handleResponse = <T extends object>(
     }
     default: {
       // 429 и прочие - тихо, у них свой UX.
-      if (response.status >= 500) emitRequestFailed(response.status)
+      if (response.status >= 500) emitRequestFailed(response.status, message)
       errorCallback?.()
       break
     }
