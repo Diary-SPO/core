@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DiaryCredentialsPlugin.class);
         registerPlugin(DiaryAppIconPlugin.class);
         registerPlugin(DiaryAppearancePlugin.class);
+        registerPlugin(DiaryRuStoreUpdatePlugin.class);
         super.onCreate(savedInstanceState);
 
         getOnBackPressedDispatcher().addCallback(

@@ -27,8 +27,8 @@ android {
         applicationId "io.github.diaryspo"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 12
-        versionName "4.4.4" + versionSuffix
+        versionCode 13
+        versionName "4.5.0" + versionSuffix
         buildConfigField "String", "APPMETRICA_API_KEY", groovy.json.JsonOutput.toJson(appMetricaApiKey)
         // Канал распространения: rustore | github | landing. Уходит в AppMetrica
         // событием install_source, чтобы источники установок различались.
@@ -75,6 +75,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation 'androidx.security:security-crypto:1.1.0'
     implementation 'io.appmetrica.analytics:analytics:8.5.1'
+    implementation 'ru.rustore.sdk:appupdate:10.5.2'
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
