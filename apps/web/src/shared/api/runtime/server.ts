@@ -12,6 +12,7 @@ import type {
   GetAppVersion,
   GetSystemAccent,
   GetSystemDark,
+  ProbeDiary,
   RegionSearchResult,
   SetStatusBarIconStyle,
   ShareContentOptions
@@ -43,11 +44,13 @@ export const getSystemAccent: GetSystemAccent = async () => null
 
 export const getSystemDark: GetSystemDark = async () => null
 
-export const subscribeSystemDark = async (
-  _callback: (dark: boolean) => void
-): Promise<() => void> => () => undefined
+export const subscribeSystemDark =
+  async (_callback: (dark: boolean) => void): Promise<() => void> =>
+  () =>
+    undefined
 
-export const setStatusBarIconStyle: SetStatusBarIconStyle = async () => undefined
+export const setStatusBarIconStyle: SetStatusBarIconStyle = async () =>
+  undefined
 
 const webUpdateStatus = (): AppUpdateStatus => ({
   supported: false,
@@ -108,6 +111,16 @@ export const findWorkingRegion = async (
   supported: false,
   checked: 0,
   results: []
+})
+
+// В web-сборке нет нативного HTTP-стека, глубокую проверку сделать нечем.
+export const probeDiary: ProbeDiary = async () => ({
+  main: 'unsupported',
+  auth: 'unsupported',
+  status: null,
+  detail: 'Проверка доступна только в приложении',
+  mainStatus: null,
+  mainDetail: null
 })
 
 // В web-сборке секреты не храним, перелогин недоступен.

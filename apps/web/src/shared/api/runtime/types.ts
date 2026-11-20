@@ -78,6 +78,31 @@ export interface RegionProbeResult {
   status: number | null
 }
 
+/**
+ * Глубокая проверка дневника: главная + вход с заведомо неверными данными.
+ * 401 "неверный логин или пароль" значит API, Referer, куки и TLS живы.
+ */
+export type DiaryProbeOutcome =
+  | 'ok'
+  | 'unexpected'
+  | 'blocked'
+  | 'maintenance'
+  | 'unreachable'
+  | 'unsupported'
+
+export interface DiaryProbeResult {
+  main: DiaryProbeOutcome
+  auth: DiaryProbeOutcome
+  /** HTTP-статус ответа на вход. */
+  status: number | null
+  detail: string | null
+  /** HTTP-статус главной. */
+  mainStatus: number | null
+  mainDetail: string | null
+}
+
+export type ProbeDiary = (baseUrl: string) => Promise<DiaryProbeResult>
+
 export interface RegionSearchResult {
   regionUrl: string | null
   supported: boolean
@@ -106,13 +131,13 @@ export interface SystemAccentColors {
   active: string
 }
 
-/** Системный акцент: на Android — Material You, в вебе — CSS AccentColor / null. */
+/** Системный акцент: на Android - Material You, в вебе - CSS AccentColor / null. */
 export type GetSystemAccent = () => Promise<SystemAccentColors | null>
 
-/** Тёмная ли системная тема (на Android — uiMode, не WebView media). */
+/** Тёмная ли системная тема (на Android - uiMode, не WebView media). */
 export type GetSystemDark = () => Promise<boolean | null>
 
-/** darkIcons=true — тёмные иконки статус-бара (светлый фон). */
+/** darkIcons=true - тёмные иконки статус-бара (светлый фон). */
 export type SetStatusBarIconStyle = (darkIcons: boolean) => Promise<void>
 
 export type AppUpdateChannel = 'stable' | 'beta'

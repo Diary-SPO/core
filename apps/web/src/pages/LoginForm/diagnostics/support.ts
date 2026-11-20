@@ -1,15 +1,9 @@
 import { DIARY_SOURCE, getDiaryDomain } from '../../../shared/config'
 import type { LoginDiagnosticsReason } from '../../../store/loginDiagnostics'
 import type { DiagnosticStepResult, RegionProbe } from './runDiagnostics'
+import type { Verdict } from './verdict'
 
 export const SUPPORT_URL = 'https://vk.me/diary_spo'
-
-const REASON_TEXT: Record<LoginDiagnosticsReason, string> = {
-  shape: 'дневник ответил, но приложение не разобрало ответ',
-  repeated: 'несколько неудачных попыток входа подряд',
-  network: 'ошибка сети или сервера дневника',
-  session: 'сессия дневника истекла'
-}
 
 const GREETING_TEXT: Record<LoginDiagnosticsReason, string> = {
   shape: 'Здравствуйте! Не получается войти в «Дневник СПО».',
@@ -27,12 +21,16 @@ export const buildSupportReport = (args: {
   detail: string | null
   steps: DiagnosticStepResult[]
   region: RegionProbe | null
+  verdict?: Verdict | null
+  appVersion?: string | null
 }): string => {
-  const lines = [
-    GREETING_TEXT[args.reason],
-    `Регион: ${getDiaryDomain(args.diaryUrl)}`,
-    `Причина: ${REASON_TEXT[args.reason]}.`
-  ]
+  const lines = [GREETING_TEXT[args.reason]]
+  if (args.verdict) {
+    lines.push(`Диагноз: ${args.verdict.title}. ${args.verdict.text}`)
+  }
+  if (args.appVersion) lines.push(`Версия: ${args.appVersion}`)
+  lines.push(`Регион: ${getDiaryDomain(args.diaryUrl)}`)
+  lines.push(`Код: ${args.reason}.`)
   if (args.detail) lines.push(`Подробности: ${args.detail}`)
   if (args.steps.length > 0) {
     lines.push('Проверки:')
@@ -66,7 +64,7 @@ export const openSupportChat = async (report: string): Promise<void> => {
   try {
     await navigator.clipboard.writeText(report)
   } catch {
-    // Буфер может быть недоступен - текст всё равно уйдёт в ссылку
+    // Буфер может быть недоступен.
   }
   window.open(
     `${SUPPORT_URL}?text=${encodeURIComponent(report.slice(0, 900))}`,

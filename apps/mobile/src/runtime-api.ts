@@ -26,9 +26,12 @@ import type {
   ApiResponse,
   AppIconController,
   DiaryApi,
+  DiaryProbeOutcome,
+  DiaryProbeResult,
   GetAppVersion,
   GetSystemAccent,
   GetSystemDark,
+  ProbeDiary,
   RegionProbeResult,
   RegionSearchResult,
   SetStatusBarIconStyle,
@@ -401,6 +404,126 @@ let activeBaseUrl = normalizeBaseUrl(
 
 const getStoredCookie = (): string =>
   localStorage.getItem(cookieStorageKey) ?? ''
+
+const readProbeMessage = (data: unknown): string | null => {
+  let body: unknown = data
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body)
+    } catch {
+      return null
+    }
+  }
+  if (!body || typeof body !== 'object') return null
+  const responseStatus = (body as { responseStatus?: unknown }).responseStatus
+  if (!responseStatus || typeof responseStatus !== 'object') return null
+  const message = (responseStatus as { message?: unknown }).message
+  return typeof message === 'string' && message ? message : null
+}
+
+const isDiaryHomePage = (data: unknown): boolean =>
+  String(data ?? '')
+    .toLowerCase()
+    .includes('сетевой город')
+
+const probeStatus = (status: number, ok: boolean): DiaryProbeOutcome => {
+  if (status === 0) return 'unreachable'
+  if (status === 200) return ok ? 'ok' : 'unexpected'
+  if (status === 403 || status === 429 || status === 477) return 'blocked'
+  if (status >= 500) return 'maintenance'
+  return 'unexpected'
+}
+
+// Проба через CapacitorHttp, как настоящие запросы: WebView fetch может
+// пройти, даже когда нативный TLS-стек отклоняет соединение.
+export const probeDiary: ProbeDiary = async (baseUrl) => {
+  let origin: string
+  try {
+    origin = normalizeBaseUrl(baseUrl)
+  } catch (error) {
+    return {
+      main: 'unexpected',
+      auth: 'unexpected',
+      status: null,
+      detail: error instanceof Error ? error.message : String(error),
+      mainStatus: null,
+      mainDetail: null
+    }
+  }
+
+  // Куки сессии не отправляем и после пробы восстанавливаем.
+  const savedCookie = getStoredCookie()
+  let main: DiaryProbeOutcome = 'unreachable'
+  let auth: DiaryProbeOutcome = 'unreachable'
+  let status: number | null = null
+  let detail: string | null = null
+  let mainStatus: number | null = null
+  let mainDetail: string | null = null
+
+  try {
+    const home = await CapacitorHttp.request({
+      method: 'GET',
+      url: `${origin}/`,
+      headers: withDiaryReferer(origin),
+      connectTimeout,
+      readTimeout
+    })
+    mainStatus = home.status
+    mainDetail = `${home.status}${isDiaryHomePage(home.data) ? ' «Сетевой город»' : ''}`
+    main = probeStatus(home.status, isDiaryHomePage(home.data))
+
+    const login = await CapacitorHttp.request({
+      method: 'POST',
+      url: `${origin}/services/security/login`,
+      headers: withDiaryReferer(origin, {
+        'Content-Type': 'application/json;charset=UTF-8'
+      }),
+      data: {
+        login: `__spo_diag_${Date.now()}`,
+        password: 'eA==', // b64('x') - в пробу настоящий пароль не кладём.
+        isRemember: false
+      },
+      connectTimeout,
+      readTimeout
+    })
+    status = login.status
+    const message = readProbeMessage(login.data)
+    // См. DiaryProbeResult: 401 "неверный пароль" = стек жив.
+    auth =
+      login.status === 401 && message
+        ? 'ok'
+        : probeStatus(login.status, login.status === 200)
+    detail = message ? `${login.status} «${message}»` : `${login.status}`
+  } catch (error) {
+    detail = error instanceof Error ? error.message : String(error)
+  } finally {
+    try {
+      await CapacitorCookies.clearCookies({ url: origin })
+      await CapacitorCookies.clearCookies({
+        url: origin.replace(/^https:/, 'http:')
+      })
+    } catch (error) {
+      console.warn('Unable to clear probe cookies', error)
+    }
+    try {
+      if (savedCookie) localStorage.setItem(cookieStorageKey, savedCookie)
+      else localStorage.removeItem(cookieStorageKey)
+    } catch {
+      // localStorage может быть недоступен
+    }
+  }
+
+  appendAppLog('diary', 'probe', `main=${main} auth=${auth} ${detail ?? ''}`)
+  const result: DiaryProbeResult = {
+    main,
+    auth,
+    status,
+    detail,
+    mainStatus,
+    mainDetail
+  }
+  return result
+}
 
 const getResponseCookies = (responses: Record<string, string>[]) =>
   extractAuthCookie(

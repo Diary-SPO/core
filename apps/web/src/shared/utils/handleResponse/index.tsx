@@ -45,8 +45,8 @@ export const handleResponse = <T extends object>(
       emitRequestFailed(0, 'Пустой ответ запроса внутри приложения')
       showSnackbar?.({
         before: errorIcon,
-        title: 'Ошибка при попытке сделать запрос',
-        subtitle: 'Сообщите нам о проблеме'
+        title: 'Дневник не ответил',
+        subtitle: 'Попробуйте ещё раз'
       })
     }
     loadingCallback?.(false)
@@ -81,7 +81,7 @@ export const handleResponse = <T extends object>(
         emitRequestFailed(response.status, message)
         showSnackbar?.({
           before: errorIcon,
-          title: 'Ошибка при попытке сделать запрос',
+          title: 'Нужно войти заново',
           subtitle: 'Перезайдите в аккаунт'
         })
       }
@@ -95,8 +95,8 @@ export const handleResponse = <T extends object>(
         emitRequestFailed(response.status, message)
         showSnackbar?.({
           before: errorIcon,
-          title: 'Ошибка при попытке сделать запрос',
-          subtitle: 'Сообщите нам о проблеме'
+          title: 'Дневник отклонил запрос',
+          subtitle: 'Попробуйте позже'
         })
       }
       break
