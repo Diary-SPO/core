@@ -108,11 +108,4 @@ const Settings: FC<Props> = ({ id }) => {
   )
 }
 
-export { default as AboutSettings } from './About'
-export { default as AccountSettings } from './Account'
-export { default as AppearanceSettings } from './Appearance'
-export { default as AppSettings } from './AppSettings'
-export { default as DeveloperSettings } from './Developer'
-export { default as HelpSettings } from './Help'
-export { default as NotificationsSettings } from './Notifications'
 export default Settings
