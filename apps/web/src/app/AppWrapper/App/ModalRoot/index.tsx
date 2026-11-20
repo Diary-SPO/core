@@ -10,6 +10,7 @@ import {
   MODAL_PAGE_LOGIN_DIAGNOSTICS,
   MODAL_PAGE_MARK,
   MODAL_PAGE_ORGANIZATION,
+  MODAL_PAGE_PROFILE_AVATAR,
   MODAL_PAGE_RECOMMEND_APP,
   MODAL_PAGE_REGION,
   MODAL_PAGE_STORAGE_INSPECT,
@@ -22,6 +23,7 @@ import LessonModal from './modals/LessonModal'
 import LoginDiagnosticsModal from './modals/LoginDiagnosticsModal'
 import MarkDetailedModal from './modals/MarkDetailedModal'
 import OrganizationModal from './modals/OrganizationModal'
+import ProfileAvatarModal from './modals/ProfileAvatarModal'
 import RecommendAppModal from './modals/RecommendAppModal'
 import RegionModal from './modals/RegionModal'
 import StorageInspectModal from './modals/StorageInspectModal'
@@ -44,6 +46,7 @@ const ModalRoot = () => {
       <LessonModal id={MODAL_PAGE_LESSON} />
       <MarkDetailedModal id={MODAL_PAGE_MARK} />
       <OrganizationModal id={MODAL_PAGE_ORGANIZATION} />
+      <ProfileAvatarModal id={MODAL_PAGE_PROFILE_AVATAR} />
       <RegionModal id={MODAL_PAGE_REGION} />
       <RecommendAppModal id={MODAL_PAGE_RECOMMEND_APP} />
       <AppUpdateModal id={MODAL_PAGE_APP_UPDATE} />

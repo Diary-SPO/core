@@ -13,9 +13,15 @@ import {
   Title
 } from '@vkontakte/vkui'
 import { type FC, useEffect, useState } from 'react'
-import { MODAL_PAGE_ORGANIZATION } from '../../../shared/config'
-import { winxAva } from '../../../shared/config/images.ts'
+import {
+  MODAL_PAGE_ORGANIZATION,
+  MODAL_PAGE_PROFILE_AVATAR
+} from '../../../shared/config'
 import { ProfileSkeleton } from '../../../shared/ui'
+import {
+  getProfileAvatarSrc,
+  PROFILE_AVATAR_CHANGE_EVENT
+} from '../shared/profileAvatar'
 
 import './index.css'
 
@@ -37,6 +43,7 @@ const ProfileHeader: FC = () => {
   const routeNavigator = useRouteNavigator()
   const [isLoading, setIsLoading] = useState(true)
   const [userData, setUserData] = useState<UserData>(emptyUser)
+  const [avatarSrc, setAvatarSrc] = useState(getProfileAvatarSrc)
 
   useEffect(() => {
     try {
@@ -57,6 +64,13 @@ const ProfileHeader: FC = () => {
     }
   }, [])
 
+  useEffect(() => {
+    const onAvatarChange = () => setAvatarSrc(getProfileAvatarSrc())
+    window.addEventListener(PROFILE_AVATAR_CHANGE_EVENT, onAvatarChange)
+    return () =>
+      window.removeEventListener(PROFILE_AVATAR_CHANGE_EVENT, onAvatarChange)
+  }, [])
+
   if (isLoading) {
     return <ProfileSkeleton />
   }
@@ -64,7 +78,16 @@ const ProfileHeader: FC = () => {
   return (
     <Group mode='plain'>
       <Gradient mode='tint' className='profileHeader__Wrapper'>
-        <Avatar size={96} src={winxAva} />
+        <button
+          type='button'
+          className='profileHeader__AvatarButton'
+          aria-label='Сменить аватар'
+          onClick={() =>
+            void routeNavigator.showModal(MODAL_PAGE_PROFILE_AVATAR)
+          }
+        >
+          <Avatar size={96} src={avatarSrc} />
+        </button>
         <Title
           className='profileHeader__Title'
           level='2'

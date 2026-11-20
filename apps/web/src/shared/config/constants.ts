@@ -10,6 +10,7 @@ export const MODAL_PAGE_STORAGE_INSPECT = 'storage-inspect'
 export const MODAL_PAGE_APP_UPDATE = 'app-update'
 export const MODAL_PAGE_WEEK_PICKER = 'week-picker'
 export const MODAL_PAGE_ORGANIZATION = 'organization'
+export const MODAL_PAGE_PROFILE_AVATAR = 'profile-avatar'
 
 export const RUSTORE_APP_URL =
   'https://www.rustore.ru/catalog/app/io.github.diaryspo'
