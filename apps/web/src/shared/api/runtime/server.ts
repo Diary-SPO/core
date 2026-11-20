@@ -168,5 +168,7 @@ export const diaryApi: DiaryApi = {
     client.attestation.get() as ReturnType<DiaryApi['getAttestation']>,
   getFinalMarks: () =>
     client.finalMarks.get() as ReturnType<DiaryApi['getFinalMarks']>,
-  getAds: () => client.ads.get() as ReturnType<DiaryApi['getAds']>
+  getAds: () => client.ads.get() as ReturnType<DiaryApi['getAds']>,
+  getOrganization: () =>
+    client.organization.get() as ReturnType<DiaryApi['getOrganization']>
 }

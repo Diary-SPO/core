@@ -16,6 +16,27 @@ export type ApiResponse<T> =
   | { data: T; error: null; status: number }
   | { data: T; error: ApiFailure; status: number }
 
+export interface OrganizationInfo {
+  name: string
+  shortName: string | null
+  abbreviation: string | null
+  phone: string | null
+  fax: string | null
+  email: string | null
+  site: string | null
+  directorName: string | null
+  directorPosition: string | null
+  legalAddress: string | null
+  actualAddress: string | null
+  mailAddress: string | null
+  region: string | null
+  settlement: string | null
+  inn: string | null
+  kpp: string | null
+  ogrn: string | null
+  founders: string | null
+}
+
 export interface DiaryApi {
   login(
     login: string,
@@ -30,6 +51,7 @@ export interface DiaryApi {
   getAttestation(): Promise<ApiResponse<AttestationResponse | null>>
   getFinalMarks(): Promise<ApiResponse<AcademicRecord>>
   getAds(): Promise<ApiResponse<NotificationsResponse[]>>
+  getOrganization(): Promise<ApiResponse<OrganizationInfo>>
 }
 
 export type EsiaLoginMode = 'webview'

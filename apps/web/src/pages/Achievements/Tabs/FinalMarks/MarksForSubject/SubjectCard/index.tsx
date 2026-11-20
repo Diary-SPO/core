@@ -28,7 +28,7 @@ export const SubjectCard: FC<{
           {subjectName}
         </Title>
       </Div>
-      <HorizontalScroll>
+      <HorizontalScroll showArrows arrowSize='m'>
         <div className='terms'>
           {terms
             .filter(({ mark }) => mark !== '')

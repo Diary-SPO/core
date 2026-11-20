@@ -1,12 +1,5 @@
 .recentMarks {
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.recentMarks::-webkit-scrollbar {
-  display: none;
+  width: 100%;
 }
 
 .recentMarks__wrapper {

@@ -969,7 +969,8 @@ export const diaryApi: DiaryApi = {
   getPerformance: () => execute(() => client.getPerformance()),
   getAttestation: () => execute(() => client.getAttestation()),
   getFinalMarks: () => execute(() => client.getFinalMarks()),
-  getAds: () => execute(() => client.getAds())
+  getAds: () => execute(() => client.getAds()),
+  getOrganization: () => execute(() => client.getOrganization())
 }
 
 if (storedStudentId > 0 && getStoredCookie()) {

@@ -1,4 +1,8 @@
-import { Icon28SchoolOutline } from '@vkontakte/icons'
+import {
+  Icon28ChevronRightOutline,
+  Icon28SchoolOutline
+} from '@vkontakte/icons'
+import { useRouteNavigator } from '@vkontakte/vk-mini-apps-router'
 import {
   Avatar,
   Gradient,
@@ -9,6 +13,7 @@ import {
   Title
 } from '@vkontakte/vkui'
 import { type FC, useEffect, useState } from 'react'
+import { MODAL_PAGE_ORGANIZATION } from '../../../shared/config'
 import { winxAva } from '../../../shared/config/images.ts'
 import { ProfileSkeleton } from '../../../shared/ui'
 
@@ -29,6 +34,7 @@ const emptyUser: UserData = {
 }
 
 const ProfileHeader: FC = () => {
+  const routeNavigator = useRouteNavigator()
   const [isLoading, setIsLoading] = useState(true)
   const [userData, setUserData] = useState<UserData>(emptyUser)
 
@@ -79,7 +85,11 @@ const ProfileHeader: FC = () => {
           <SimpleCell
             multiline
             before={<Icon28SchoolOutline />}
+            after={<Icon28ChevronRightOutline />}
             subtitle={userData.city || undefined}
+            onClick={() =>
+              void routeNavigator.showModal(MODAL_PAGE_ORGANIZATION)
+            }
           >
             {userData.org || userData.city}
           </SimpleCell>

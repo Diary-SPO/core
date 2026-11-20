@@ -53,6 +53,68 @@ export interface EsiaSettings {
   useSaml: boolean
 }
 
+export interface DiaryOrganization {
+  name: string
+  shortName: string | null
+  abbreviation: string | null
+  phone: string | null
+  fax: string | null
+  email: string | null
+  site: string | null
+  directorName: string | null
+  directorPosition: string | null
+  legalAddress: string | null
+  actualAddress: string | null
+  mailAddress: string | null
+  region: string | null
+  settlement: string | null
+  inn: string | null
+  kpp: string | null
+  ogrn: string | null
+  founders: string | null
+}
+
+const asOrgText = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
+export const mapDiaryOrganization = (
+  raw: Record<string, unknown>
+): DiaryOrganization => {
+  const address =
+    raw.address && typeof raw.address === 'object'
+      ? (raw.address as Record<string, unknown>)
+      : null
+  const banking =
+    raw.bankingDetails && typeof raw.bankingDetails === 'object'
+      ? (raw.bankingDetails as Record<string, unknown>)
+      : null
+
+  return {
+    name:
+      asOrgText(raw.name) ?? asOrgText(raw.shortName) ?? 'Учебное заведение',
+    shortName: asOrgText(raw.shortName),
+    abbreviation: asOrgText(raw.abbreviation),
+    phone: asOrgText(raw.phone),
+    fax: asOrgText(raw.fax),
+    email: asOrgText(raw.email),
+    site: asOrgText(raw.site),
+    directorName: asOrgText(raw.directorName),
+    directorPosition: asOrgText(raw.directorPosition),
+    legalAddress: asOrgText(raw.legalAddress),
+    actualAddress: asOrgText(raw.actualAddress),
+    mailAddress: asOrgText(address?.mailAddress),
+    region: asOrgText(address?.region),
+    settlement: asOrgText(address?.settlement),
+    inn: asOrgText(banking?.inn),
+    kpp: asOrgText(banking?.kpp),
+    ogrn: asOrgText(banking?.ogrn),
+    founders: asOrgText(banking?.founders)
+  }
+}
+
 export interface EsiaLoginStart {
   loginUrl: string
   responseHeaders: Record<string, string>[]
@@ -160,6 +222,13 @@ export class DiaryClient {
 
   getAds(): Promise<NotificationsResponse[]> {
     return this.request('/services/people/organization/news/last/10')
+  }
+
+  async getOrganization(): Promise<DiaryOrganization> {
+    const raw = await this.request<Record<string, unknown>>(
+      '/services/people/organization'
+    )
+    return mapDiaryOrganization(raw)
   }
 
   restoreSession(studentId: number): void {
