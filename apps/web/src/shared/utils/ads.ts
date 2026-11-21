@@ -24,6 +24,6 @@ export const setAdsMode = (mode: AdsMode): void => {
 export const isAdsDisabledByPromo = (): boolean => hasPromoAction('disableAds')
 
 export const ADS_MODE_LABELS: Record<AdsMode, string> = {
-  appOpen: 'Раз в сутки при открытии',
+  appOpen: 'Раз в 12 часов при открытии',
   banner: 'Верхний баннер всегда'
 }

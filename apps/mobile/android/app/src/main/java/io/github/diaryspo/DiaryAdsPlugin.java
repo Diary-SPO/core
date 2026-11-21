@@ -9,13 +9,10 @@ import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.getcapacitor.JSObject;
@@ -45,21 +42,18 @@ public class DiaryAdsPlugin extends Plugin {
     private static final String KEY_LAST_APP_OPEN = "lastAppOpenAt";
     private static final String MODE_APP_OPEN = "appOpen";
     private static final String MODE_BANNER = "banner";
-    private static final long DAY_MS = 24L * 60 * 60 * 1000;
-    private static final long COLLAPSE_DELAY = 15_000L;
+    private static final long SHOW_INTERVAL_MS = 12L * 60 * 60 * 1000;
     private static final long RETRY_DELAY = 60_000L;
     private static final long HEIGHT_ANIMATION = 600L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Handler retryHandler = new Handler(Looper.getMainLooper());
-    private final Handler collapseHandler = new Handler(Looper.getMainLooper());
 
     private FrameLayout bannerHost;
-    private TextView placeholder;
     private BannerAdView banner;
     private boolean bannerLoadStarted;
-    private boolean bannerShown;
     private int bannerFullHeight;
+    private ValueAnimator heightAnimator;
     private int backgroundColor;
     private int foregroundColor;
 
@@ -145,7 +139,7 @@ public class DiaryAdsPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             if (!MODE_APP_OPEN.equals(mode()) || disabled()
                 || BuildConfig.YANDEX_APP_OPEN_AD_UNIT_ID.isEmpty()
-                || System.currentTimeMillis() - lastAppOpenAt() < DAY_MS
+                || System.currentTimeMillis() - lastAppOpenAt() < SHOW_INTERVAL_MS
                 || appOpenBusy) {
                 call.resolve();
                 return;
@@ -185,14 +179,6 @@ public class DiaryAdsPlugin extends Plugin {
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         backgroundColor = dark ? Color.rgb(25, 25, 26) : Color.WHITE;
         foregroundColor = dark ? Color.LTGRAY : Color.GRAY;
-        placeholder = new TextView(getActivity());
-        placeholder.setText("Здесь должна была быть реклама ♡");
-        placeholder.setGravity(Gravity.CENTER);
-        placeholder.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        placeholder.setTextColor(foregroundColor);
-        placeholder.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        bannerHost.addView(placeholder, new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         applyAppearance();
         applyMode();
     }
@@ -203,16 +189,17 @@ public class DiaryAdsPlugin extends Plugin {
         if (bannerHost.getParent() != null && bannerHost.getParent().getParent() instanceof View) {
             ((View) bannerHost.getParent().getParent()).setBackgroundColor(backgroundColor);
         }
-        if (placeholder != null) placeholder.setTextColor(foregroundColor);
     }
 
     private void applyMode() {
         if (bannerHost == null || bannerHost.getLayoutParams() == null) return;
+        if (heightAnimator != null) {
+            heightAnimator.cancel();
+            heightAnimator = null;
+        }
         if (!bannerEnabled()) {
             retryHandler.removeCallbacksAndMessages(null);
-            collapseHandler.removeCallbacksAndMessages(null);
             bannerLoadStarted = false;
-            bannerShown = false;
             bannerFullHeight = 0;
             bannerHost.getLayoutParams().height = 0;
             bannerHost.setVisibility(View.GONE);
@@ -220,17 +207,17 @@ public class DiaryAdsPlugin extends Plugin {
             destroyBanner();
             return;
         }
+        bannerFullHeight = 0;
+        bannerHost.getLayoutParams().height = 0;
         bannerHost.setVisibility(View.VISIBLE);
+        bannerHost.requestLayout();
         startBanner();
     }
 
     private void animateHostHeight(int target) {
         if (bannerHost == null || bannerHost.getLayoutParams() == null) return;
         int from = bannerHost.getLayoutParams().height;
-        if (from == target) {
-            bannerHost.setVisibility(target > 0 ? View.VISIBLE : View.GONE);
-            return;
-        }
+        if (from == target) return;
         ValueAnimator animator = ValueAnimator.ofInt(from, target);
         animator.setDuration(HEIGHT_ANIMATION);
         animator.setInterpolator(new DecelerateInterpolator());
@@ -244,38 +231,25 @@ public class DiaryAdsPlugin extends Plugin {
         });
         animator.addListener(new AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(Animator animation) {
-                if (bannerHost != null) {
-                    bannerHost.setVisibility(target > 0 ? View.VISIBLE : View.GONE);
-                }
+                heightAnimator = null;
+            }
+
+            @Override public void onAnimationCancel(Animator animation) {
+                heightAnimator = null;
             }
         });
-        if (target > 0) bannerHost.setVisibility(View.VISIBLE);
+        heightAnimator = animator;
         animator.start();
-    }
-
-    private void scheduleCollapse() {
-        collapseHandler.removeCallbacksAndMessages(null);
-        collapseHandler.postDelayed(() -> {
-            if (bannerEnabled() && !bannerShown) animateHostHeight(0);
-        }, COLLAPSE_DELAY);
     }
 
     private void startBanner() {
         if (banner != null || bannerLoadStarted || bannerHost == null) return;
         bannerLoadStarted = true;
-        bannerShown = false;
         int width = Math.round(
             getContext().getResources().getDisplayMetrics().widthPixels
                 / getContext().getResources().getDisplayMetrics().density);
         BannerAdSize size = BannerAdSize.sticky(getActivity(), width);
         bannerFullHeight = size.getHeightInPixels(getActivity());
-        bannerHost.getLayoutParams().height = bannerFullHeight;
-        bannerHost.setVisibility(View.VISIBLE);
-        bannerHost.requestLayout();
-        if (placeholder != null) {
-            placeholder.setVisibility(View.VISIBLE);
-            placeholder.bringToFront();
-        }
         banner = new BannerAdView(getActivity());
         banner.setAdSize(size);
         banner.setBannerAdEventListener(new BannerAdEventListener() {
@@ -285,19 +259,11 @@ public class DiaryAdsPlugin extends Plugin {
                     return;
                 }
                 retryHandler.removeCallbacksAndMessages(null);
-                collapseHandler.removeCallbacksAndMessages(null);
-                bannerShown = true;
-                if (placeholder != null) placeholder.setVisibility(View.GONE);
                 animateHostHeight(bannerFullHeight);
             }
 
             @Override public void onAdFailedToLoad(@NonNull AdRequestError error) {
                 Log.w(TAG, "Banner failed: " + error.getCode() + " — " + error.getDescription());
-                bannerShown = false;
-                if (placeholder != null) {
-                    placeholder.setVisibility(View.VISIBLE);
-                    placeholder.bringToFront();
-                }
                 if (!bannerEnabled()) return;
                 int code = error.getCode();
                 if (code == AdRequestError.Code.NO_FILL || code == AdRequestError.Code.NETWORK_ERROR) {
@@ -317,8 +283,6 @@ public class DiaryAdsPlugin extends Plugin {
         });
         bannerHost.addView(banner, 0, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        placeholder.bringToFront();
-        scheduleCollapse();
         banner.loadAd(new AdRequest.Builder(BuildConfig.YANDEX_BANNER_AD_UNIT_ID).build());
     }
 
@@ -400,7 +364,10 @@ public class DiaryAdsPlugin extends Plugin {
     protected void handleOnDestroy() {
         handler.removeCallbacksAndMessages(null);
         retryHandler.removeCallbacksAndMessages(null);
-        collapseHandler.removeCallbacksAndMessages(null);
+        if (heightAnimator != null) {
+            heightAnimator.cancel();
+            heightAnimator = null;
+        }
         destroyBanner();
         appOpenAd = null;
         super.handleOnDestroy();

@@ -1,12 +1,15 @@
-import { ads } from '@runtime-api'
 import {
   Button,
+  Card,
+  CardGrid,
+  Div,
   FormItem,
   Group,
   Header,
   Input,
   NativeSelect,
   Panel,
+  Subhead,
   Text
 } from '@vkontakte/vkui'
 import { type ChangeEvent, type FC, useState } from 'react'
@@ -21,45 +24,48 @@ import {
 } from '../../../shared/utils/ads'
 import {
   enterPromoCode,
-  getEnteredPromoCodes
+  getActivePromoCodes,
+  type PromoCode,
+  removePromoCode
 } from '../../../shared/utils/promoCodes'
 import type { Props } from '../../types.ts'
 import './index.css'
 
-const MODE_DESCRIPTIONS: Record<AdsMode, string> = {
-  appOpen:
-    'Объявление показывается один раз в сутки, когда вы открываете приложение. Остальное время рекламы нет.',
-  banner:
-    'Небольшой баннер закреплён над содержимым экрана. Если объявлений нет, он скрывается и появляется снова, когда они приходят.'
-}
-
 const AdsSettings: FC<Props> = ({ id }) => {
   const [mode, setMode] = useState<AdsMode>(getAdsMode)
   const [code, setCode] = useState('')
-  const [promoActive, setPromoActive] = useState(isAdsDisabledByPromo)
-  const [enteredCodes, setEnteredCodes] = useState(getEnteredPromoCodes)
-  const [, showSnackbar] = useSnackbar()
+  const [activeCodes, setActiveCodes] =
+    useState<PromoCode[]>(getActivePromoCodes)
+  const [snackbar, showSnackbar] = useSnackbar()
 
   const handleModeChange = (event: ChangeEvent<HTMLSelectElement>) => {
     const next = event.currentTarget.value as AdsMode
     setMode(next)
     setAdsMode(next)
+    if (isAdsDisabledByPromo()) {
+      showSnackbar({ title: 'Реклама отключена промокодом' })
+    }
   }
 
   const handleCodeSubmit = () => {
     const result = enterPromoCode(code)
     if (result === 'invalid') {
-      showSnackbar({ title: 'Такого промокода нет' })
+      showSnackbar({ title: 'Промокод не найден' })
       return
     }
     if (result === 'duplicate') {
-      showSnackbar({ title: 'Этот промокод уже введён' })
+      showSnackbar({ title: 'Промокод уже активирован' })
       return
     }
     setCode('')
-    setPromoActive(isAdsDisabledByPromo())
-    setEnteredCodes(getEnteredPromoCodes())
-    showSnackbar({ title: 'Промокод применён' })
+    setActiveCodes(getActivePromoCodes())
+    showSnackbar({ title: 'Промокод активирован' })
+  }
+
+  const handleRemove = (promo: PromoCode) => {
+    removePromoCode(promo.code)
+    setActiveCodes(getActivePromoCodes())
+    showSnackbar({ title: 'Промокод отключён' })
   }
 
   return (
@@ -76,26 +82,14 @@ const AdsSettings: FC<Props> = ({ id }) => {
             ))}
           </NativeSelect>
         </FormItem>
-        <FormItem>
-          <Text>{MODE_DESCRIPTIONS[mode]}</Text>
-        </FormItem>
-        {promoActive && (
-          <FormItem>
-            <Text>Сейчас реклама полностью отключена промокодом.</Text>
-          </FormItem>
-        )}
       </Group>
 
       <Group header={<Header size='s'>Промокод</Header>}>
-        <FormItem
-          top='Введите промокод'
-          bottom='Промокод действует, пока остаётся в списке кодов приложения.'
-        >
+        <FormItem top='Введите промокод'>
           <div className='adsSettings__promo'>
             <Input
               value={code}
               onChange={(event) => setCode(event.currentTarget.value)}
-              placeholder='Например, NOADS'
               onKeyDown={(event) => {
                 if (event.key === 'Enter') handleCodeSubmit()
               }}
@@ -111,17 +105,33 @@ const AdsSettings: FC<Props> = ({ id }) => {
             </Button>
           </div>
         </FormItem>
-        {enteredCodes.length > 0 && (
-          <FormItem top='Введённые коды'>
-            <Text>Введены: {enteredCodes.join(', ')}</Text>
-          </FormItem>
-        )}
-        {!ads.supported && (
-          <FormItem>
-            <Text>Настройки сохраняются, но в веб-версии рекламы нет.</Text>
-          </FormItem>
-        )}
       </Group>
+
+      {activeCodes.length > 0 && (
+        <Group header={<Header size='s'>Активированные</Header>}>
+          <CardGrid size='l'>
+            {activeCodes.map((promo) => (
+              <Card key={promo.code} mode='shadow'>
+                <Div className='adsSettings__card'>
+                  <div className='adsSettings__cardText'>
+                    <Subhead weight='2'>{promo.name}</Subhead>
+                    <Text>{promo.description}</Text>
+                  </div>
+                  <Button
+                    className='adsSettings__cardButton'
+                    size='m'
+                    appearance='secondary'
+                    onClick={() => handleRemove(promo)}
+                  >
+                    Сбросить
+                  </Button>
+                </Div>
+              </Card>
+            ))}
+          </CardGrid>
+        </Group>
+      )}
+      {snackbar}
     </Panel>
   )
 }

@@ -3,7 +3,6 @@ import {
   Icon28ChevronRightOutline,
   Icon28HelpOutline,
   Icon28InfoCircleOutline,
-  Icon28MoneyCircleOutline,
   Icon28PaletteOutline,
   Icon28SettingsOutline
 } from '@vkontakte/icons'
@@ -13,7 +12,6 @@ import { type FC, useEffect, useState } from 'react'
 
 import {
   PAGE_SETTINGS_ABOUT,
-  PAGE_SETTINGS_ADS,
   PAGE_SETTINGS_APP,
   PAGE_SETTINGS_APPEARANCE,
   PAGE_SETTINGS_HELP
@@ -74,14 +72,6 @@ const Settings: FC<Props> = ({ id }) => {
       </Group>
 
       <Group>
-        <SimpleCell
-          before={<Icon28MoneyCircleOutline />}
-          subtitle='Реклама при открытии или баннер'
-          after={<Icon28ChevronRightOutline />}
-          onClick={() => void routeNavigator.push(PAGE_SETTINGS_ADS)}
-        >
-          Реклама
-        </SimpleCell>
         <SimpleCell
           before={<Icon28SettingsOutline />}
           subtitle='Оформление, уведомления, аккаунт'
