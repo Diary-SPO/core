@@ -20,6 +20,7 @@ import {
   VIEW_SETTINGS,
   VIEW_SETTINGS_ABOUT,
   VIEW_SETTINGS_ACCOUNT,
+  VIEW_SETTINGS_ADS,
   VIEW_SETTINGS_APP,
   VIEW_SETTINGS_APPEARANCE,
   VIEW_SETTINGS_DEVELOPER,
@@ -39,6 +40,7 @@ const AppSettings = lazy(() => import('../../../../pages/Settings/AppSettings'))
 const AppearanceSettings = lazy(
   () => import('../../../../pages/Settings/Appearance')
 )
+const AdsSettings = lazy(() => import('../../../../pages/Settings/Ads'))
 const NotificationsSettings = lazy(
   () => import('../../../../pages/Settings/Notifications')
 )
@@ -100,6 +102,13 @@ const Epic: FC<IEpic> = ({ onStoryChange }) => {
     panels.push(
       <Suspense key={VIEW_SETTINGS_APPEARANCE} id={VIEW_SETTINGS_APPEARANCE}>
         <AppearanceSettings id={VIEW_SETTINGS_APPEARANCE} />
+      </Suspense>
+    )
+  }
+  if (show(VIEW_SETTINGS_ADS)) {
+    panels.push(
+      <Suspense key={VIEW_SETTINGS_ADS} id={VIEW_SETTINGS_ADS}>
+        <AdsSettings id={VIEW_SETTINGS_ADS} />
       </Suspense>
     )
   }

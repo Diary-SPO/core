@@ -1,0 +1,14 @@
+.adsSettings__promo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adsSettings__promo > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.adsSettings__promoButton {
+  flex: 0 0 auto;
+}

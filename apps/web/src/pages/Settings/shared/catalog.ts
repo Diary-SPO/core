@@ -2,6 +2,7 @@ import { backgroundGradeNotifications } from '@runtime-api'
 import {
   PAGE_SETTINGS_ABOUT,
   PAGE_SETTINGS_ACCOUNT,
+  PAGE_SETTINGS_ADS,
   PAGE_SETTINGS_APPEARANCE,
   PAGE_SETTINGS_DEVELOPER,
   PAGE_SETTINGS_HELP,
@@ -28,6 +29,13 @@ export interface SettingsCategory {
 }
 
 export const SETTINGS_CATEGORIES: SettingsCategory[] = [
+  {
+    id: 'ads',
+    title: 'Реклама',
+    subtitle: 'Формат и промокоды',
+    path: PAGE_SETTINGS_ADS,
+    keywords: ['реклама', 'баннер', 'промокод', 'открытие']
+  },
   {
     id: 'appearance',
     title: 'Оформление',
@@ -109,6 +117,20 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
 ]
 
 export const SETTINGS_ITEMS: SettingsCatalogItem[] = [
+  {
+    id: 'ads-mode',
+    title: 'Формат рекламы',
+    subtitle: 'При открытии или верхний баннер',
+    keywords: ['реклама', 'баннер', 'открытие', 'формат'],
+    path: PAGE_SETTINGS_ADS
+  },
+  {
+    id: 'ads-promo',
+    title: 'Промокод от рекламы',
+    subtitle: 'Ввод кода',
+    keywords: ['промокод', 'код', 'реклама', 'отключить'],
+    path: PAGE_SETTINGS_ADS
+  },
   {
     id: 'theme',
     title: 'Тема приложения',

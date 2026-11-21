@@ -23,6 +23,9 @@ import {
 } from '@diary-spo/diary-client'
 import type { ResponseLogin } from '@diary-spo/shared'
 import type {
+  AdsController,
+  AdsMode,
+  AdsStatus,
   ApiResponse,
   AppIconController,
   DiaryApi,
@@ -90,6 +93,67 @@ interface DiaryAppearancePlugin {
 }
 
 const diaryAppearance = registerPlugin<DiaryAppearancePlugin>('DiaryAppearance')
+
+interface DiaryAdsPlugin {
+  getStatus(): Promise<AdsStatus>
+  configure(options: { mode: AdsMode; disabled: boolean }): Promise<AdsStatus>
+  triggerAppOpen(): Promise<void>
+  setAppearance(options: {
+    background: string
+    foreground: string
+  }): Promise<void>
+  addListener(
+    eventName: 'statusChanged',
+    listenerFunc: (status: AdsStatus) => void
+  ): Promise<PluginListenerHandle>
+}
+
+const diaryAds = registerPlugin<DiaryAdsPlugin>('DiaryAds')
+
+const webAdsStatus: AdsStatus = {
+  supported: false,
+  mode: 'appOpen',
+  disabled: false,
+  lastAppOpenAt: 0
+}
+
+export const ads: AdsController = {
+  supported: Capacitor.isNativePlatform(),
+  getStatus: () =>
+    Capacitor.isNativePlatform() ? nativeAdsStatus : webAdsStatus,
+  subscribe: (listener) => {
+    listener(ads.getStatus())
+    if (!Capacitor.isNativePlatform()) return () => undefined
+    let handle: PluginListenerHandle | null = null
+    let removed = false
+    void diaryAds.addListener('statusChanged', listener).then((value) => {
+      if (removed) void value.remove()
+      else handle = value
+    })
+    return () => {
+      removed = true
+      void handle?.remove()
+    }
+  },
+  configure: async (options) => {
+    if (!Capacitor.isNativePlatform()) return webAdsStatus
+    nativeAdsStatus = await diaryAds.configure(options)
+    return nativeAdsStatus
+  },
+  triggerAppOpen: async () => {
+    if (Capacitor.isNativePlatform()) await diaryAds.triggerAppOpen()
+  },
+  setAppearance: async (options) => {
+    if (Capacitor.isNativePlatform()) await diaryAds.setAppearance(options)
+  }
+}
+
+let nativeAdsStatus: AdsStatus = webAdsStatus
+
+void (async () => {
+  if (!Capacitor.isNativePlatform()) return
+  nativeAdsStatus = await diaryAds.getStatus()
+})()
 
 const SYSTEM_ACCENT_CACHE_KEY = 'diarySystemAccentCache'
 
@@ -989,6 +1053,9 @@ void startAppUpdater().catch((error) =>
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('diary-native')
+  void App.addListener('appStateChange', ({ isActive }) => {
+    if (isActive) void ads.triggerAppOpen()
+  })
   void BackgroundRunner.addListener(
     'backgroundRunnerNotificationReceived',
     (event) => {

@@ -2,6 +2,7 @@ package io.github.diaryspo;
 
 import android.app.Application;
 import android.content.SharedPreferences;
+import com.yandex.mobile.ads.common.YandexAds;
 import io.appmetrica.analytics.AppMetrica;
 import io.appmetrica.analytics.AppMetricaConfig;
 import java.util.HashMap;
@@ -12,6 +13,7 @@ public final class DiaryApplication extends Application {
     public void onCreate() {
         super.onCreate();
         ExpiryTolerantSsl.install(this);
+        initAds();
 
         if (!BuildConfig.APPMETRICA_API_KEY.isEmpty()) {
             AppMetricaConfig config = AppMetricaConfig
@@ -22,6 +24,13 @@ public final class DiaryApplication extends Application {
             AppMetrica.enableActivityAutoTracking(this);
             reportInstallSourceOnce();
         }
+    }
+
+    private void initAds() {
+        YandexAds.setUserConsent(false);
+        YandexAds.setLocationTracking(false);
+        YandexAds.setAgeRestricted(true);
+        YandexAds.initialize(this, () -> {});
     }
 
     private void reportInstallSourceOnce() {

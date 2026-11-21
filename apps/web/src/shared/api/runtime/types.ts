@@ -137,6 +137,28 @@ export interface AppIconOption {
   name: string
 }
 
+export type AdsMode = 'appOpen' | 'banner'
+
+export interface AdsStatus {
+  supported: boolean
+  mode: AdsMode
+  disabled: boolean
+  lastAppOpenAt: number
+  bannerError?: string
+}
+
+export interface AdsController {
+  readonly supported: boolean
+  getStatus(): AdsStatus
+  subscribe(listener: (status: AdsStatus) => void): () => void
+  configure(options: { mode: AdsMode; disabled: boolean }): Promise<AdsStatus>
+  triggerAppOpen(): Promise<void>
+  setAppearance(options: {
+    background: string
+    foreground: string
+  }): Promise<void>
+}
+
 export interface AppIconController {
   readonly supported: boolean
   getOptions(): Promise<AppIconOption[]>

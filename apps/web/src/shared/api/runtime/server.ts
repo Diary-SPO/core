@@ -2,6 +2,8 @@ import type { ResponseLogin } from '@diary-spo/shared'
 import { APP_VERSION } from '../../config'
 import { client } from '../client.ts'
 import type {
+  AdsController,
+  AdsStatus,
   ApiResponse,
   AppIconController,
   AppUpdateChannel,
@@ -29,6 +31,25 @@ export const backgroundGradeNotifications: BackgroundGradeNotifications = {
   setSettings: async () => defaultBackgroundSettings,
   clearSession: async () => undefined,
   debugRetestNotification: async () => ({ forgotten: null, reason: 'empty' })
+}
+
+const defaultAdsStatus: AdsStatus = {
+  supported: false,
+  mode: 'appOpen',
+  disabled: false,
+  lastAppOpenAt: 0
+}
+
+export const ads: AdsController = {
+  supported: false,
+  getStatus: () => defaultAdsStatus,
+  subscribe: (listener) => {
+    listener(defaultAdsStatus)
+    return () => undefined
+  },
+  configure: async () => defaultAdsStatus,
+  triggerAppOpen: async () => undefined,
+  setAppearance: async () => undefined
 }
 
 export const appIcon: AppIconController = {
