@@ -60,13 +60,22 @@ const App: FC = () => {
   const routerPopout = usePopout()
   const vkBridgeInsets = useInsets() || undefined
   const isVKCOM = platform === Platform.VKCOM
+  const cookieValue = localStorage.getItem('token')
+  const adsUnlockedAtStart = useRef(Boolean(cookieValue))
+  const adsAuthLost = useRef(false)
 
   useEffect(() => {
     const sync = () => {
+      const authed = hasAuthData()
+      if (!authed && adsUnlockedAtStart.current) adsAuthLost.current = true
       void ads
         .configure({
           mode: getAdsMode(),
-          disabled: isAdsDisabledByPromo()
+          disabled:
+            isAdsDisabledByPromo() ||
+            !adsUnlockedAtStart.current ||
+            adsAuthLost.current ||
+            !authed
         })
         .then(() => ads.triggerAppOpen())
         .catch(() => undefined)
@@ -78,7 +87,7 @@ const App: FC = () => {
       window.removeEventListener(ADS_CONFIG_EVENT, sync)
       window.removeEventListener(ENTERED_PROMO_CODES_EVENT, sync)
     }
-  }, [])
+  }, [cookieValue])
 
   useEffect(() => {
     const cssHex = (value: string, fallback: string) => {
@@ -128,7 +137,6 @@ const App: FC = () => {
     }
   }, [])
 
-  const cookieValue = localStorage.getItem('token')
   const recommendationPromptRequested = useRef(false)
 
   useEffect(() => {
