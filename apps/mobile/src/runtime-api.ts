@@ -23,12 +23,18 @@ import {
 } from '@diary-spo/diary-client'
 import type { ResponseLogin } from '@diary-spo/shared'
 import type {
+  AdsController,
+  AdsMode,
+  AdsStatus,
   ApiResponse,
   AppIconController,
   DiaryApi,
+  DiaryProbeOutcome,
+  DiaryProbeResult,
   GetAppVersion,
   GetSystemAccent,
   GetSystemDark,
+  ProbeDiary,
   RegionProbeResult,
   RegionSearchResult,
   SetStatusBarIconStyle,
@@ -87,6 +93,67 @@ interface DiaryAppearancePlugin {
 }
 
 const diaryAppearance = registerPlugin<DiaryAppearancePlugin>('DiaryAppearance')
+
+interface DiaryAdsPlugin {
+  getStatus(): Promise<AdsStatus>
+  configure(options: { mode: AdsMode; disabled: boolean }): Promise<AdsStatus>
+  triggerAppOpen(): Promise<void>
+  setAppearance(options: {
+    background: string
+    foreground: string
+  }): Promise<void>
+  addListener(
+    eventName: 'statusChanged',
+    listenerFunc: (status: AdsStatus) => void
+  ): Promise<PluginListenerHandle>
+}
+
+const diaryAds = registerPlugin<DiaryAdsPlugin>('DiaryAds')
+
+const webAdsStatus: AdsStatus = {
+  supported: false,
+  mode: 'appOpen',
+  disabled: false,
+  lastAppOpenAt: 0
+}
+
+export const ads: AdsController = {
+  supported: Capacitor.isNativePlatform(),
+  getStatus: () =>
+    Capacitor.isNativePlatform() ? nativeAdsStatus : webAdsStatus,
+  subscribe: (listener) => {
+    listener(ads.getStatus())
+    if (!Capacitor.isNativePlatform()) return () => undefined
+    let handle: PluginListenerHandle | null = null
+    let removed = false
+    void diaryAds.addListener('statusChanged', listener).then((value) => {
+      if (removed) void value.remove()
+      else handle = value
+    })
+    return () => {
+      removed = true
+      void handle?.remove()
+    }
+  },
+  configure: async (options) => {
+    if (!Capacitor.isNativePlatform()) return webAdsStatus
+    nativeAdsStatus = await diaryAds.configure(options)
+    return nativeAdsStatus
+  },
+  triggerAppOpen: async () => {
+    if (Capacitor.isNativePlatform()) await diaryAds.triggerAppOpen()
+  },
+  setAppearance: async (options) => {
+    if (Capacitor.isNativePlatform()) await diaryAds.setAppearance(options)
+  }
+}
+
+let nativeAdsStatus: AdsStatus = webAdsStatus
+
+void (async () => {
+  if (!Capacitor.isNativePlatform()) return
+  nativeAdsStatus = await diaryAds.getStatus()
+})()
 
 const SYSTEM_ACCENT_CACHE_KEY = 'diarySystemAccentCache'
 
@@ -313,10 +380,12 @@ export const findWorkingRegion = async (
         while (index < queue.length) {
           const url = queue[index++]
           try {
+            const origin = normalizeBaseUrl(url)
             const response = await withTimeout(
               CapacitorHttp.request({
                 method: 'GET',
-                url: `${normalizeBaseUrl(url)}/services/security/esia-settings`,
+                url: `${origin}/services/security/esia-settings`,
+                headers: withDiaryReferer(origin),
                 connectTimeout,
                 readTimeout
               }),
@@ -384,12 +453,141 @@ const normalizeBaseUrl = (value: string): string => {
   return url.origin
 }
 
+// Wallarm на части регионов (Калуга) режет API без Referer.
+const withDiaryReferer = (
+  baseUrl: string,
+  headers: Record<string, string> = {}
+): Record<string, string> => ({
+  ...headers,
+  Referer: `${normalizeBaseUrl(baseUrl)}/`
+})
+
 let activeBaseUrl = normalizeBaseUrl(
   localStorage.getItem(baseUrlStorageKey) || defaultBaseUrl
 )
 
 const getStoredCookie = (): string =>
   localStorage.getItem(cookieStorageKey) ?? ''
+
+const readProbeMessage = (data: unknown): string | null => {
+  let body: unknown = data
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body)
+    } catch {
+      return null
+    }
+  }
+  if (!body || typeof body !== 'object') return null
+  const responseStatus = (body as { responseStatus?: unknown }).responseStatus
+  if (!responseStatus || typeof responseStatus !== 'object') return null
+  const message = (responseStatus as { message?: unknown }).message
+  return typeof message === 'string' && message ? message : null
+}
+
+const isDiaryHomePage = (data: unknown): boolean =>
+  String(data ?? '')
+    .toLowerCase()
+    .includes('сетевой город')
+
+const probeStatus = (status: number, ok: boolean): DiaryProbeOutcome => {
+  if (status === 0) return 'unreachable'
+  if (status === 200) return ok ? 'ok' : 'unexpected'
+  if (status === 403 || status === 429 || status === 477) return 'blocked'
+  if (status >= 500) return 'maintenance'
+  return 'unexpected'
+}
+
+// Проба через CapacitorHttp, как настоящие запросы: WebView fetch может
+// пройти, даже когда нативный TLS-стек отклоняет соединение.
+export const probeDiary: ProbeDiary = async (baseUrl) => {
+  let origin: string
+  try {
+    origin = normalizeBaseUrl(baseUrl)
+  } catch (error) {
+    return {
+      main: 'unexpected',
+      auth: 'unexpected',
+      status: null,
+      detail: error instanceof Error ? error.message : String(error),
+      mainStatus: null,
+      mainDetail: null
+    }
+  }
+
+  // Куки сессии не отправляем и после пробы восстанавливаем.
+  const savedCookie = getStoredCookie()
+  let main: DiaryProbeOutcome = 'unreachable'
+  let auth: DiaryProbeOutcome = 'unreachable'
+  let status: number | null = null
+  let detail: string | null = null
+  let mainStatus: number | null = null
+  let mainDetail: string | null = null
+
+  try {
+    const home = await CapacitorHttp.request({
+      method: 'GET',
+      url: `${origin}/`,
+      headers: withDiaryReferer(origin),
+      connectTimeout,
+      readTimeout
+    })
+    mainStatus = home.status
+    mainDetail = `${home.status}${isDiaryHomePage(home.data) ? ' «Сетевой город»' : ''}`
+    main = probeStatus(home.status, isDiaryHomePage(home.data))
+
+    const login = await CapacitorHttp.request({
+      method: 'POST',
+      url: `${origin}/services/security/login`,
+      headers: withDiaryReferer(origin, {
+        'Content-Type': 'application/json;charset=UTF-8'
+      }),
+      data: {
+        login: `__spo_diag_${Date.now()}`,
+        password: 'eA==', // b64('x') - в пробу настоящий пароль не кладём.
+        isRemember: false
+      },
+      connectTimeout,
+      readTimeout
+    })
+    status = login.status
+    const message = readProbeMessage(login.data)
+    // См. DiaryProbeResult: 401 "неверный пароль" = стек жив.
+    auth =
+      login.status === 401 && message
+        ? 'ok'
+        : probeStatus(login.status, login.status === 200)
+    detail = message ? `${login.status} «${message}»` : `${login.status}`
+  } catch (error) {
+    detail = error instanceof Error ? error.message : String(error)
+  } finally {
+    try {
+      await CapacitorCookies.clearCookies({ url: origin })
+      await CapacitorCookies.clearCookies({
+        url: origin.replace(/^https:/, 'http:')
+      })
+    } catch (error) {
+      console.warn('Unable to clear probe cookies', error)
+    }
+    try {
+      if (savedCookie) localStorage.setItem(cookieStorageKey, savedCookie)
+      else localStorage.removeItem(cookieStorageKey)
+    } catch {
+      // localStorage может быть недоступен
+    }
+  }
+
+  appendAppLog('diary', 'probe', `main=${main} auth=${auth} ${detail ?? ''}`)
+  const result: DiaryProbeResult = {
+    main,
+    auth,
+    status,
+    detail,
+    mainStatus,
+    mainDetail
+  }
+  return result
+}
 
 const getResponseCookies = (responses: Record<string, string>[]) =>
   extractAuthCookie(
@@ -591,10 +789,10 @@ const createTransport = (baseUrl: string): DiaryHttpTransport => ({
       const response = await CapacitorHttp.request({
         method,
         url,
-        headers: {
+        headers: withDiaryReferer(baseUrl, {
           ...headers,
           ...(shouldUseStoredCookie ? { Cookie: storedCookie } : {})
-        },
+        }),
         data: body,
         connectTimeout,
         readTimeout
@@ -835,7 +1033,8 @@ export const diaryApi: DiaryApi = {
   getPerformance: () => execute(() => client.getPerformance()),
   getAttestation: () => execute(() => client.getAttestation()),
   getFinalMarks: () => execute(() => client.getFinalMarks()),
-  getAds: () => execute(() => client.getAds())
+  getAds: () => execute(() => client.getAds()),
+  getOrganization: () => execute(() => client.getOrganization())
 }
 
 if (storedStudentId > 0 && getStoredCookie()) {
@@ -854,6 +1053,9 @@ void startAppUpdater().catch((error) =>
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('diary-native')
+  void App.addListener('appStateChange', ({ isActive }) => {
+    if (isActive) void ads.triggerAppOpen()
+  })
   void BackgroundRunner.addListener(
     'backgroundRunnerNotificationReceived',
     (event) => {

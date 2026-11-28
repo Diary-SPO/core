@@ -29,6 +29,13 @@ interface DiaryNetworkPlugin {
 
 const diaryNetwork = registerPlugin<DiaryNetworkPlugin>('DiaryNetwork')
 
+interface DiaryRuStoreUpdatePlugin {
+  checkAndStart(): Promise<{ handled: boolean }>
+}
+
+const ruStoreUpdate =
+  registerPlugin<DiaryRuStoreUpdatePlugin>('DiaryRuStoreUpdate')
+
 interface ManifestDto {
   version: string
   minNative: number
@@ -283,6 +290,21 @@ const checkInternal = async (options?: {
   try {
     await ensureReady()
     await refreshBundleInfo()
+
+    // RuStore's own update sheet takes precedence over OTA and our store link.
+    if (!options?.silent && options?.allowPrompt !== false) {
+      try {
+        const { handled } = await ruStoreUpdate.checkAndStart()
+        if (handled) {
+          available = null
+          if (kind !== 'ready') kind = 'none'
+          emit()
+          return getStatus()
+        }
+      } catch (error) {
+        console.warn('RuStore update check failed', error)
+      }
+    }
 
     const channel = readChannel()
     const manifest = await fetchManifest(channel)

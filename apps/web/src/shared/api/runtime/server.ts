@@ -2,6 +2,8 @@ import type { ResponseLogin } from '@diary-spo/shared'
 import { APP_VERSION } from '../../config'
 import { client } from '../client.ts'
 import type {
+  AdsController,
+  AdsStatus,
   ApiResponse,
   AppIconController,
   AppUpdateChannel,
@@ -12,6 +14,7 @@ import type {
   GetAppVersion,
   GetSystemAccent,
   GetSystemDark,
+  ProbeDiary,
   RegionSearchResult,
   SetStatusBarIconStyle,
   ShareContentOptions
@@ -30,6 +33,25 @@ export const backgroundGradeNotifications: BackgroundGradeNotifications = {
   debugRetestNotification: async () => ({ forgotten: null, reason: 'empty' })
 }
 
+const defaultAdsStatus: AdsStatus = {
+  supported: false,
+  mode: 'appOpen',
+  disabled: false,
+  lastAppOpenAt: 0
+}
+
+export const ads: AdsController = {
+  supported: false,
+  getStatus: () => defaultAdsStatus,
+  subscribe: (listener) => {
+    listener(defaultAdsStatus)
+    return () => undefined
+  },
+  configure: async () => defaultAdsStatus,
+  triggerAppOpen: async () => undefined,
+  setAppearance: async () => undefined
+}
+
 export const appIcon: AppIconController = {
   supported: false,
   getOptions: async () => [],
@@ -43,11 +65,13 @@ export const getSystemAccent: GetSystemAccent = async () => null
 
 export const getSystemDark: GetSystemDark = async () => null
 
-export const subscribeSystemDark = async (
-  _callback: (dark: boolean) => void
-): Promise<() => void> => () => undefined
+export const subscribeSystemDark =
+  async (_callback: (dark: boolean) => void): Promise<() => void> =>
+  () =>
+    undefined
 
-export const setStatusBarIconStyle: SetStatusBarIconStyle = async () => undefined
+export const setStatusBarIconStyle: SetStatusBarIconStyle = async () =>
+  undefined
 
 const webUpdateStatus = (): AppUpdateStatus => ({
   supported: false,
@@ -110,6 +134,16 @@ export const findWorkingRegion = async (
   results: []
 })
 
+// В web-сборке нет нативного HTTP-стека, глубокую проверку сделать нечем.
+export const probeDiary: ProbeDiary = async () => ({
+  main: 'unsupported',
+  auth: 'unsupported',
+  status: null,
+  detail: 'Проверка доступна только в приложении',
+  mainStatus: null,
+  mainDetail: null
+})
+
 // В web-сборке секреты не храним, перелогин недоступен.
 export const hasSavedCredentials = async (): Promise<boolean> => false
 
@@ -155,5 +189,7 @@ export const diaryApi: DiaryApi = {
     client.attestation.get() as ReturnType<DiaryApi['getAttestation']>,
   getFinalMarks: () =>
     client.finalMarks.get() as ReturnType<DiaryApi['getFinalMarks']>,
-  getAds: () => client.ads.get() as ReturnType<DiaryApi['getAds']>
+  getAds: () => client.ads.get() as ReturnType<DiaryApi['getAds']>,
+  getOrganization: () =>
+    client.organization.get() as ReturnType<DiaryApi['getOrganization']>
 }

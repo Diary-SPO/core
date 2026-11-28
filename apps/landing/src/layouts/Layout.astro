@@ -26,7 +26,7 @@ const {
 } = Astro.props
 
 const canonical = canonicalUrl(path)
-const icon = publicUrl('icon.png')
+const icon = publicUrl('icon.webp')
 const shareImage = new URL(ogImage || icon, Astro.site).href
 const jsonLdBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
 ---
@@ -253,8 +253,8 @@ const jsonLdBlocks = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []
               <span class="footer-brand-text">
                 <b>Дневник СПО</b>
                 <p>
-                  Независимый проект. Не является официальным приложением
-                  Сетевого города и АО «ИРТех».
+                  Независимый проект. Не официальное приложение Сетевого города
+                  и АО «ИРТех».
                 </p>
               </span>
             </a>

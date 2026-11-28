@@ -9,6 +9,8 @@ export const MODAL_PAGE_LOGIN_DIAGNOSTICS = 'login-diagnostics'
 export const MODAL_PAGE_STORAGE_INSPECT = 'storage-inspect'
 export const MODAL_PAGE_APP_UPDATE = 'app-update'
 export const MODAL_PAGE_WEEK_PICKER = 'week-picker'
+export const MODAL_PAGE_ORGANIZATION = 'organization'
+export const MODAL_PAGE_PROFILE_AVATAR = 'profile-avatar'
 
 export const RUSTORE_APP_URL =
   'https://www.rustore.ru/catalog/app/io.github.diaryspo'
@@ -22,7 +24,8 @@ export const TABBAR_LABELS_CHANGE_EVENT = 'diary-tabbar-labels-change'
 export const ACCENT_ON_TABBAR_KEY = 'accentOnTabbar'
 export const ACCENT_ON_TABBAR_EVENT = 'diary-accent-on-tabbar-change'
 export const ACCENT_ON_HOME_CONTROLS_KEY = 'accentOnHomeControls'
-export const ACCENT_ON_HOME_CONTROLS_EVENT = 'diary-accent-on-home-controls-change'
+export const ACCENT_ON_HOME_CONTROLS_EVENT =
+  'diary-accent-on-home-controls-change'
 
 const readFlag = (key: string, fallback = true): boolean => {
   try {

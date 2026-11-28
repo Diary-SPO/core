@@ -60,8 +60,8 @@ export function Hero({ onWebClick }: HeroProps) {
             </button>
           </div>
           <p className='hint'>
-            Бесплатно · без рекламы · нужен логин и пароль от электронного
-            дневника
+            Бесплатно · рекламу можно отключить · нужен логин и пароль от
+            электронного дневника
           </p>
         </div>
         <div className='hero-visual reveal'>

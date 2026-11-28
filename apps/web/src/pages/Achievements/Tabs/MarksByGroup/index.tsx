@@ -42,7 +42,7 @@ export const MarksByGroup: FC<IMarksByGroup> = ({ marksForSubject }) => {
               </Title>
             </Div>
 
-            <HorizontalScroll>
+            <HorizontalScroll showArrows arrowSize='m'>
               <MarksList marks={data} subjectName={subjectName} />
             </HorizontalScroll>
 

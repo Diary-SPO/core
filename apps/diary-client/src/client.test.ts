@@ -158,6 +158,7 @@ describe('DiaryClient', () => {
       password: 'hash',
       isRemember: true
     })
+    expect(transport.requests[0].headers.Referer).toBe('https://poo.tomedu.ru/')
     expect(responseHeaders).toEqual([
       { 'set-cookie': 'Session=session' },
       { 'set-cookie': 'Auth=authenticated' }
@@ -165,6 +166,7 @@ describe('DiaryClient', () => {
     expect(transport.requests[2].url).toBe(
       'https://poo.tomedu.ru/services/students/7/lessons/2026-09-01/2026-09-07'
     )
+    expect(transport.requests[2].headers.Referer).toBe('https://poo.tomedu.ru/')
   })
 
   test('requires a restored or freshly authenticated session', async () => {

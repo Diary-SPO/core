@@ -1,0 +1,29 @@
+.adsSettings__promo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adsSettings__promo > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.adsSettings__promoButton {
+  flex: 0 0 auto;
+}
+
+.adsSettings__card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.adsSettings__cardText {
+  flex: 1;
+  min-width: 0;
+}
+
+.adsSettings__cardButton {
+  flex: 0 0 auto;
+}

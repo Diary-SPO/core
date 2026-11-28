@@ -50,12 +50,21 @@ describe('buildSupportReport', () => {
           detail: 'Соединение есть (12 мс)'
         }
       ],
-      region: null
+      region: null,
+      appVersion: '4.4.4 (12)',
+      verdict: {
+        kind: 'shape',
+        title: 'Дневник прислал необычный ответ',
+        text: 'Это уже наша сторона — поправим.',
+        blame: 'app'
+      }
     })
 
     expect(report).toContain('poo.tomedu.ru')
     expect(report).toContain('Login response has no student')
     expect(report).toContain('Подключение к интернету')
+    expect(report).toContain('Версия: 4.4.4 (12)')
+    expect(report).toContain('Диагноз: Дневник прислал необычный ответ')
     expect(report).not.toContain('tr206711')
   })
 

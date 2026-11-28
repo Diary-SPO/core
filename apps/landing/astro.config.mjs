@@ -8,7 +8,7 @@ import { defineConfig } from 'astro/config'
 const base = process.env.SITE_BASE || '/'
 
 export default defineConfig({
-  site: 'https://diary-spo.github.io',
+  site: 'https://diary-spo.ru',
   base,
   trailingSlash: 'always',
   integrations: [

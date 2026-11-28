@@ -1,13 +1,17 @@
 import { b64 } from '@diary-spo/crypto'
-import { findWorkingRegion, isVpnActive } from '@runtime-api'
-import type { RegionProbeResult } from '../../../shared/api/runtime/types.ts'
-
+import { findWorkingRegion, isVpnActive, probeDiary } from '@runtime-api'
+import type {
+  DiaryProbeResult,
+  RegionProbeResult
+} from '../../../shared/api/runtime/types.ts'
 import { DIARY_REGIONS, getDiaryDomain } from '../../../shared/config'
+import type { LoginDiagnosticsReason } from '../../../store/loginDiagnostics'
+import { explainFailure, type Verdict, type VpnState } from './verdict.ts'
 
 export type DiagnosticStepStatus = 'ok' | 'warn' | 'fail'
 
 export interface DiagnosticStepResult {
-  id: 'internet' | 'vpn' | 'diary' | 'storage' | 'region'
+  id: 'internet' | 'vpn' | 'diary' | 'diaryAuth' | 'storage' | 'region'
   label: string
   status: DiagnosticStepStatus
   detail: string
@@ -22,16 +26,27 @@ export interface RegionProbe {
 
 export interface DiagnosticsInput {
   diaryUrl: string
+  reason?: LoginDiagnosticsReason | null
+  detail?: string | null
   login?: string | null
   passwordHash?: string | null
   getPassword?: (() => string) | null
   onRegionProgress?: (checked: number, total: number) => void
 }
 
+export interface DiagnosticsResult {
+  steps: DiagnosticStepResult[]
+  region: RegionProbe
+  diaryProbe: DiaryProbeResult | null
+  vpn: VpnState
+  verdict: Verdict
+}
+
 export const DIAGNOSTIC_STEP_LABELS = [
   'Подключение к интернету',
   'VPN',
   'Дневник отвечает',
+  'Проверка входа в дневник',
   'Хранилище приложения',
   'Поиск вашего региона'
 ] as const
@@ -76,34 +91,118 @@ const checkInternet = async (): Promise<DiagnosticStepResult> => {
   }
 }
 
-const checkVpn = async (): Promise<DiagnosticStepResult> => {
+const checkVpn = async (): Promise<{
+  step: DiagnosticStepResult
+  vpn: VpnState
+}> => {
   const base = { id: 'vpn' as const, label: 'VPN' }
   const { active, supported } = await isVpnActive()
   if (active) {
     return {
+      step: {
+        ...base,
+        status: 'warn',
+        detail: 'VPN включён — дневник может отклонять вход, выключите его'
+      },
+      vpn: { active, supported }
+    }
+  }
+  return {
+    step: {
+      ...base,
+      status: 'ok',
+      detail: supported ? 'VPN выключен' : 'Убедитесь вручную, что VPN выключен'
+    },
+    vpn: { active, supported }
+  }
+}
+
+const checkDiary = async (
+  diaryUrl: string,
+  probe: DiaryProbeResult | null
+): Promise<DiagnosticStepResult> => {
+  const base = { id: 'diary' as const, label: 'Дневник отвечает' }
+  // В web-сборке нативного зонда нет, остаётся старая проверка WebView.
+  if (!probe || probe.main === 'unsupported') {
+    try {
+      const ms = await fetchWithTimeout(diaryUrl, 10000, { mode: 'no-cors' })
+      return { ...base, status: 'ok', detail: `Сервер на связи (${ms} мс)` }
+    } catch {
+      return {
+        ...base,
+        status: 'fail',
+        detail: 'Сервер не отвечает — возможно, техработы в дневнике'
+      }
+    }
+  }
+  if (probe.main === 'ok') {
+    return {
+      ...base,
+      status: 'ok',
+      detail: 'Главная страница дневника открылась («Сетевой город»)'
+    }
+  }
+  if (probe.main === 'blocked' || probe.main === 'maintenance') {
+    return {
+      ...base,
+      status: 'fail',
+      detail: probe.mainDetail
+        ? `Дневник отклонил запрос (${probe.mainDetail})`
+        : 'Дневник отклонил запрос'
+    }
+  }
+  if (probe.main === 'unexpected') {
+    return {
       ...base,
       status: 'warn',
-      detail: 'VPN включён — дневник может отклонять вход, выключите его'
+      detail: 'Сайт ответил, но это не похоже на дневник'
     }
   }
   return {
     ...base,
-    status: 'ok',
-    detail: supported ? 'VPN выключен' : 'Убедитесь вручную, что VPN выключен'
+    status: 'fail',
+    detail: probe.mainDetail || 'Сервер не отвечает — возможно, техработы'
   }
 }
 
-const checkDiary = async (diaryUrl: string): Promise<DiagnosticStepResult> => {
-  const base = { id: 'diary' as const, label: 'Дневник отвечает' }
-  try {
-    const ms = await fetchWithTimeout(diaryUrl, 10000, { mode: 'no-cors' })
-    return { ...base, status: 'ok', detail: `Сервер на связи (${ms} мс)` }
-  } catch {
+const checkDiaryAuth = (
+  probe: DiaryProbeResult | null
+): DiagnosticStepResult => {
+  const base = { id: 'diaryAuth' as const, label: 'Проверка входа в дневник' }
+  if (!probe || probe.auth === 'unsupported') {
+    return {
+      ...base,
+      status: 'ok',
+      detail: 'Пропущено — доступно в приложении'
+    }
+  }
+  if (probe.auth === 'ok') {
+    return {
+      ...base,
+      status: 'ok',
+      detail: probe.detail
+        ? `Дневник ответил: ${probe.detail}`
+        : '401 — авторизация дневника работает'
+    }
+  }
+  if (probe.auth === 'blocked') {
+    return {
+      ...base,
+      status: 'warn',
+      detail: `Защита дневника отклонила запрос (${probe.status ?? 'нет статуса'})`
+    }
+  }
+  if (probe.auth === 'maintenance' || probe.auth === 'unreachable') {
     return {
       ...base,
       status: 'fail',
-      detail: 'Сервер не отвечает — возможно, техработы в дневнике'
+      detail: probe.detail || 'Сервис входа не отвечает'
     }
+  }
+  return {
+    ...base,
+    status: 'warn',
+    detail: `Дневник ответил необычно (${probe.status ?? 'нет статуса'})`
   }
 }
 
@@ -230,7 +329,7 @@ export const searchRegionAccount = async (
 export const runLoginDiagnostics = async (
   input: DiagnosticsInput,
   onStep: (step: DiagnosticStepResult) => void
-): Promise<{ steps: DiagnosticStepResult[]; region: RegionProbe }> => {
+): Promise<DiagnosticsResult> => {
   const steps: DiagnosticStepResult[] = []
   const push = (step: DiagnosticStepResult) => {
     steps.push(step)
@@ -238,9 +337,13 @@ export const runLoginDiagnostics = async (
   }
 
   push(await checkInternet())
-  push(await checkVpn())
-  const diary = await checkDiary(input.diaryUrl)
-  push(diary)
+  const { step: vpnStep, vpn } = await checkVpn()
+  push(vpnStep)
+
+  // Один зонд на оба запроса: главная + вход с заведомо неверными данными.
+  const diaryProbe = await probeDiary(input.diaryUrl)
+  push(await checkDiary(input.diaryUrl, diaryProbe))
+  push(checkDiaryAuth(diaryProbe))
   push(checkStorage())
   const { step, probe } = await probeRegion(
     input,
@@ -248,5 +351,14 @@ export const runLoginDiagnostics = async (
   )
   push(step)
 
-  return { steps, region: probe }
+  const verdict = explainFailure({
+    reason: input.reason ?? null,
+    detail: input.detail ?? null,
+    steps,
+    region: probe,
+    diaryProbe,
+    vpn
+  })
+
+  return { steps, region: probe, diaryProbe, vpn, verdict }
 }

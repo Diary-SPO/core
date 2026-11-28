@@ -16,6 +16,27 @@ export type ApiResponse<T> =
   | { data: T; error: null; status: number }
   | { data: T; error: ApiFailure; status: number }
 
+export interface OrganizationInfo {
+  name: string
+  shortName: string | null
+  abbreviation: string | null
+  phone: string | null
+  fax: string | null
+  email: string | null
+  site: string | null
+  directorName: string | null
+  directorPosition: string | null
+  legalAddress: string | null
+  actualAddress: string | null
+  mailAddress: string | null
+  region: string | null
+  settlement: string | null
+  inn: string | null
+  kpp: string | null
+  ogrn: string | null
+  founders: string | null
+}
+
 export interface DiaryApi {
   login(
     login: string,
@@ -30,6 +51,7 @@ export interface DiaryApi {
   getAttestation(): Promise<ApiResponse<AttestationResponse | null>>
   getFinalMarks(): Promise<ApiResponse<AcademicRecord>>
   getAds(): Promise<ApiResponse<NotificationsResponse[]>>
+  getOrganization(): Promise<ApiResponse<OrganizationInfo>>
 }
 
 export type EsiaLoginMode = 'webview'
@@ -78,6 +100,31 @@ export interface RegionProbeResult {
   status: number | null
 }
 
+/**
+ * Глубокая проверка дневника: главная + вход с заведомо неверными данными.
+ * 401 "неверный логин или пароль" значит API, Referer, куки и TLS живы.
+ */
+export type DiaryProbeOutcome =
+  | 'ok'
+  | 'unexpected'
+  | 'blocked'
+  | 'maintenance'
+  | 'unreachable'
+  | 'unsupported'
+
+export interface DiaryProbeResult {
+  main: DiaryProbeOutcome
+  auth: DiaryProbeOutcome
+  /** HTTP-статус ответа на вход. */
+  status: number | null
+  detail: string | null
+  /** HTTP-статус главной. */
+  mainStatus: number | null
+  mainDetail: string | null
+}
+
+export type ProbeDiary = (baseUrl: string) => Promise<DiaryProbeResult>
+
 export interface RegionSearchResult {
   regionUrl: string | null
   supported: boolean
@@ -88,6 +135,28 @@ export interface RegionSearchResult {
 export interface AppIconOption {
   id: string
   name: string
+}
+
+export type AdsMode = 'appOpen' | 'banner'
+
+export interface AdsStatus {
+  supported: boolean
+  mode: AdsMode
+  disabled: boolean
+  lastAppOpenAt: number
+  bannerError?: string
+}
+
+export interface AdsController {
+  readonly supported: boolean
+  getStatus(): AdsStatus
+  subscribe(listener: (status: AdsStatus) => void): () => void
+  configure(options: { mode: AdsMode; disabled: boolean }): Promise<AdsStatus>
+  triggerAppOpen(): Promise<void>
+  setAppearance(options: {
+    background: string
+    foreground: string
+  }): Promise<void>
 }
 
 export interface AppIconController {
@@ -106,13 +175,13 @@ export interface SystemAccentColors {
   active: string
 }
 
-/** Системный акцент: на Android — Material You, в вебе — CSS AccentColor / null. */
+/** Системный акцент: на Android - Material You, в вебе - CSS AccentColor / null. */
 export type GetSystemAccent = () => Promise<SystemAccentColors | null>
 
-/** Тёмная ли системная тема (на Android — uiMode, не WebView media). */
+/** Тёмная ли системная тема (на Android - uiMode, не WebView media). */
 export type GetSystemDark = () => Promise<boolean | null>
 
-/** darkIcons=true — тёмные иконки статус-бара (светлый фон). */
+/** darkIcons=true - тёмные иконки статус-бара (светлый фон). */
 export type SetStatusBarIconStyle = (darkIcons: boolean) => Promise<void>
 
 export type AppUpdateChannel = 'stable' | 'beta'

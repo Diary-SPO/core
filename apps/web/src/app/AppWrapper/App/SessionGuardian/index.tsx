@@ -17,6 +17,7 @@ import { saveData } from '../../../../pages/LoginForm/helpers'
 import {
   clearAuthData,
   DIARY_REQUEST_FAILED_EVENT,
+  type DiaryRequestFailedDetail,
   hasAuthData,
   isApiError
 } from '../../../../shared'
@@ -51,8 +52,9 @@ const SessionGuardian = () => {
 
   useEffect(() => {
     const onRequestFailed = async (event: Event) => {
-      const status =
-        Number((event as CustomEvent<{ status?: unknown }>).detail?.status) || 0
+      const failed = (event as CustomEvent<DiaryRequestFailedDetail>).detail
+      const status = Number(failed?.status) || 0
+      const failedMessage = failed?.message?.trim() || null
       if (
         handling.current ||
         modalRef.current === MODAL_PAGE_LOGIN_DIAGNOSTICS ||
@@ -74,7 +76,8 @@ const SessionGuardian = () => {
           openRef.current({
             reason: 'network',
             diaryUrl: regionRef.current,
-            detail: 'Повторная ошибка запроса внутри приложения',
+            detail:
+              failedMessage || 'Повторная ошибка запроса внутри приложения',
             login: null,
             passwordHash: null,
             getPassword: null

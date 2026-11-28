@@ -1,4 +1,5 @@
 import type { Day, Nullable } from '@diary-spo/shared'
+import { HorizontalScroll } from '@vkontakte/vkui'
 import type { FC } from 'react'
 
 import { transformData } from './lib'
@@ -14,12 +15,17 @@ export const RecentMarks: FC<{
   if (shouldReverse) data.reverse() // transformData всегда новый массив
 
   return (
-    <div className='recentMarks'>
+    <HorizontalScroll
+      className='recentMarks'
+      showArrows
+      getScrollToLeft={(i) => i - 120}
+      getScrollToRight={(i) => i + 120}
+    >
       <div className='recentMarks__wrapper'>
         {data.map(([day, lessonGrades]) => (
           <LessonGrades key={day} day={day} lessonGrades={lessonGrades} />
         ))}
       </div>
-    </div>
+    </HorizontalScroll>
   )
 }
