@@ -24,7 +24,10 @@ export function Showcase({ suspended }: ShowcaseProps) {
     <section id='features' className='container section'>
       <div className='section-head reveal'>
         <h2>Что внутри приложения</h2>
-        <p>Листайте экраны — как в сторе, только интерактивно.</p>
+        <p>
+          Нажимайте на пункты слева, чтобы посмотреть каждый из 4 экранов
+          приложения.
+        </p>
       </div>
       <div className='showcase reveal'>
         <div
