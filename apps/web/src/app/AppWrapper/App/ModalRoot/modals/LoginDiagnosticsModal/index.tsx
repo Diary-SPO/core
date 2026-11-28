@@ -1,5 +1,7 @@
 import {
+  backgroundGradeNotifications,
   clearSavedCredentials,
+  getAppVersion,
   reloginWithSavedCredentials
 } from '@runtime-api'
 import {
@@ -43,6 +45,7 @@ import {
   openSupportChat,
   SUPPORT_URL
 } from '../../../../../../pages/LoginForm/diagnostics/support'
+import type { Verdict } from '../../../../../../pages/LoginForm/diagnostics/verdict'
 import { saveData } from '../../../../../../pages/LoginForm/helpers'
 import { clearAuthData, isApiError } from '../../../../../../shared'
 import { getDiaryDomain } from '../../../../../../shared/config'
@@ -74,7 +77,19 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
   const [reloginWorking, setReloginWorking] = useState(false)
   const [reloginError, setReloginError] = useState<string | null>(null)
   const [regionProgress, setRegionProgress] = useState<string | null>(null)
+  const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [appVersion, setAppVersion] = useState<string | null>(null)
   const startedFor = useRef<LoginDiagnosticsReason | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    void getAppVersion().then((version) => {
+      if (alive) setAppVersion(version)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const close = async () => {
     closeDiagnostics()
@@ -88,11 +103,18 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
     setCopied(false)
     setReloginError(null)
     setRegionProgress(null)
+    setVerdict(null)
     let done = 0
     setCurrentLabel(DIAGNOSTIC_STEP_LABELS[0])
-    const { steps: finished, region: probe } = await runLoginDiagnostics(
+    const {
+      steps: finished,
+      region: probe,
+      verdict: resultVerdict
+    } = await runLoginDiagnostics(
       {
         diaryUrl,
+        reason,
+        detail,
         login,
         passwordHash,
         getPassword,
@@ -107,6 +129,7 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
     )
     setSteps(finished)
     setRegion(probe)
+    setVerdict(resultVerdict)
     setCurrentLabel(null)
     setPhase('done')
   }
@@ -120,6 +143,7 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
       setCurrentLabel(null)
       setReloginError(null)
       setRegionProgress(null)
+      setVerdict(null)
       return
     }
     if (reason === 'repeated' || startedFor.current === reason) return
@@ -129,7 +153,15 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
 
   const report = () =>
     reason
-      ? buildSupportReport({ reason, diaryUrl, detail, steps, region })
+      ? buildSupportReport({
+          reason,
+          diaryUrl,
+          detail,
+          steps,
+          region,
+          verdict,
+          appVersion
+        })
       : ''
 
   const contactSupport = () => {
@@ -141,7 +173,7 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
       await navigator.clipboard.writeText(report())
       setCopied(true)
     } catch {
-      // Буфер недоступен - отчёт всё равно уйдёт через ссылку в поддержку
+      // Буфер недоступен.
       contactSupport()
     }
   }
@@ -164,6 +196,7 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
           // Сохранённый пароль больше не подходит - выходим по-настоящему.
           await clearSavedCredentials()
           clearAuthData()
+          await backgroundGradeNotifications.clearSession()
           await close()
           await routeNavigator.replace('/')
           return
@@ -196,7 +229,8 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
   return (
     <ModalPage id={id} size={520} dynamicContentHeight>
       <ModalPageHeader>
-        {reason === 'session' ? 'Сессия истекла' : 'Не получается войти'}
+        {verdict?.title ??
+          (reason === 'session' ? 'Сессия истекла' : 'Не получается войти')}
       </ModalPageHeader>
       {reason === 'repeated' && phase !== 'done' && (
         <Group>
@@ -287,7 +321,7 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
             <SimpleCell
               before={<Spinner size='m' />}
               subtitle={
-                currentLabel === DIAGNOSTIC_STEP_LABELS[4] && regionProgress
+                currentLabel === DIAGNOSTIC_STEP_LABELS[5] && regionProgress
                   ? `Проверено ${regionProgress}`
                   : 'Проверяю…'
               }
@@ -298,30 +332,22 @@ const LoginDiagnosticsModal = ({ id }: { id: string }) => {
           )}
           {phase === 'done' && (
             <>
-              {region?.foundUrl ? (
-                <Div>
-                  <Text>
-                    Похоже, выбран не тот регион: вход прошёл в
-                    {` «${region.foundName}»`}. Переключить?
-                  </Text>
-                </Div>
-              ) : (
-                <Div>
-                  <Text>
-                    {reason === 'session' && failed.length === 0
-                      ? `Сессия дневника истекла, но всё остальное в порядке${login ? ` — можно войти заново как ${login}, пароль вводить не нужно` : ''}.`
-                      : reason === 'shape'
-                        ? 'Дневник ответил, но прислал данные, которые приложение не смогло разобрать. Это наша сторона — напишите нам, приложим исправление.'
-                        : failed.length > 0
-                          ? 'Нашли вероятную причину выше. Если дневник лежит — подождите и попробуйте позже, если всё зелёное — проверьте логин, пароль и регион.'
-                          : 'Явной причины не нашли. Попробуйте войти через браузер — если там получается, напишите нам с отчётом ниже.'}
-                    {detail ? ` (${detail})` : ''}
-                  </Text>
-                </Div>
-              )}
+              <Div>
+                <Text>
+                  {verdict?.text ??
+                    'Попробуйте ещё раз или напишите нам с отчётом ниже.'}
+                </Text>
+              </Div>
               {reloginError && (
                 <Div>
                   <Text>{reloginError}</Text>
+                </Div>
+              )}
+              {appVersion && (
+                <Div>
+                  <Text style={{ color: 'var(--vkui--color_text_secondary)' }}>
+                    Версия приложения: {appVersion}
+                  </Text>
                 </Div>
               )}
               <Div>

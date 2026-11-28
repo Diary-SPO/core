@@ -1,10 +1,22 @@
 import type { ResponseLogin } from '@diary-spo/shared'
+import { APP_VERSION } from '../../config'
 import { client } from '../client.ts'
 import type {
+  AdsController,
+  AdsStatus,
   ApiResponse,
+  AppIconController,
+  AppUpdateChannel,
+  AppUpdater,
+  AppUpdateStatus,
   BackgroundGradeNotifications,
   DiaryApi,
+  GetAppVersion,
+  GetSystemAccent,
+  GetSystemDark,
+  ProbeDiary,
   RegionSearchResult,
+  SetStatusBarIconStyle,
   ShareContentOptions
 } from './types.ts'
 
@@ -16,7 +28,81 @@ const defaultBackgroundSettings = {
 export const backgroundGradeNotifications: BackgroundGradeNotifications = {
   supported: false,
   getSettings: () => defaultBackgroundSettings,
-  setSettings: async () => defaultBackgroundSettings
+  setSettings: async () => defaultBackgroundSettings,
+  clearSession: async () => undefined,
+  debugRetestNotification: async () => ({ forgotten: null, reason: 'empty' })
+}
+
+const defaultAdsStatus: AdsStatus = {
+  supported: false,
+  mode: 'appOpen',
+  disabled: false,
+  lastAppOpenAt: 0
+}
+
+export const ads: AdsController = {
+  supported: false,
+  getStatus: () => defaultAdsStatus,
+  subscribe: (listener) => {
+    listener(defaultAdsStatus)
+    return () => undefined
+  },
+  configure: async () => defaultAdsStatus,
+  triggerAppOpen: async () => undefined,
+  setAppearance: async () => undefined
+}
+
+export const appIcon: AppIconController = {
+  supported: false,
+  getOptions: async () => [],
+  getCurrent: async () => 'default',
+  setIcon: async () => 'default'
+}
+
+export const getAppVersion: GetAppVersion = async () => APP_VERSION
+
+export const getSystemAccent: GetSystemAccent = async () => null
+
+export const getSystemDark: GetSystemDark = async () => null
+
+export const subscribeSystemDark =
+  async (_callback: (dark: boolean) => void): Promise<() => void> =>
+  () =>
+    undefined
+
+export const setStatusBarIconStyle: SetStatusBarIconStyle = async () =>
+  undefined
+
+const webUpdateStatus = (): AppUpdateStatus => ({
+  supported: false,
+  channel: 'stable',
+  currentVersion: APP_VERSION,
+  nativeVersionCode: 0,
+  kind: 'none',
+  available: null,
+  downloadedVersion: null,
+  badge: false,
+  progress: null,
+  lastError: null
+})
+
+export const appUpdater: AppUpdater = {
+  supported: false,
+  getStatus: webUpdateStatus,
+  subscribe: (listener) => {
+    listener(webUpdateStatus())
+    return () => undefined
+  },
+  getChannel: () => 'stable',
+  setChannel: async (_channel: AppUpdateChannel) => webUpdateStatus(),
+  check: async () => webUpdateStatus(),
+  download: async () => webUpdateStatus(),
+  apply: async () => undefined,
+  reset: async () => webUpdateStatus(),
+  dismiss: () => webUpdateStatus(),
+  clearBadge: () => webUpdateStatus(),
+  debugOpenPrompt: () => undefined,
+  debugForceDownload: async () => webUpdateStatus()
 }
 
 export const shareContent = async (
@@ -46,6 +132,16 @@ export const findWorkingRegion = async (
   supported: false,
   checked: 0,
   results: []
+})
+
+// В web-сборке нет нативного HTTP-стека, глубокую проверку сделать нечем.
+export const probeDiary: ProbeDiary = async () => ({
+  main: 'unsupported',
+  auth: 'unsupported',
+  status: null,
+  detail: 'Проверка доступна только в приложении',
+  mainStatus: null,
+  mainDetail: null
 })
 
 // В web-сборке секреты не храним, перелогин недоступен.
@@ -93,5 +189,7 @@ export const diaryApi: DiaryApi = {
     client.attestation.get() as ReturnType<DiaryApi['getAttestation']>,
   getFinalMarks: () =>
     client.finalMarks.get() as ReturnType<DiaryApi['getFinalMarks']>,
-  getAds: () => client.ads.get() as ReturnType<DiaryApi['getAds']>
+  getAds: () => client.ads.get() as ReturnType<DiaryApi['getAds']>,
+  getOrganization: () =>
+    client.organization.get() as ReturnType<DiaryApi['getOrganization']>
 }

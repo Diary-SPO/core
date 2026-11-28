@@ -15,6 +15,14 @@ const config: CapacitorConfig = {
       label: 'io.github.diaryspo.grade-check',
       repeat: true,
       src: 'runners/grade-runner.js'
+    },
+    CapacitorUpdater: {
+      autoUpdate: false,
+      resetWhenUpdate: true,
+      appReadyTimeout: 15000,
+      statsUrl: '',
+      updateUrl: '',
+      channelUrl: ''
     }
   }
 }

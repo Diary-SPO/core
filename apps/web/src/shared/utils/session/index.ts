@@ -1,10 +1,23 @@
 export const DIARY_REQUEST_FAILED_EVENT = 'diary-request-failed'
 
-export const emitRequestFailed = (status: number): void => {
+export type DiaryRequestFailedDetail = {
+  status: number
+  message?: string | null
+}
+
+export const emitRequestFailed = (
+  status: number,
+  message?: string | null
+): void => {
   try {
     if (typeof window === 'undefined') return
     window.dispatchEvent(
-      new CustomEvent(DIARY_REQUEST_FAILED_EVENT, { detail: { status } })
+      new CustomEvent(DIARY_REQUEST_FAILED_EVENT, {
+        detail: {
+          status,
+          message: message || null
+        } satisfies DiaryRequestFailedDetail
+      })
     )
   } catch {
     // Слушателя нет - экраны уже показали свою ошибку

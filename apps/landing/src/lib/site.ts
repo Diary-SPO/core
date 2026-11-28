@@ -1,5 +1,5 @@
 /** Публичный адрес продакшен-сайта */
-export const SITE_ORIGIN = 'https://diary-spo.github.io'
+export const SITE_ORIGIN = 'https://diary-spo.ru'
 
 /** Собирает путь с учётом base: "/" или "/pre/" */
 export function withBase(path = ''): string {

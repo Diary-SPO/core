@@ -14,6 +14,7 @@ import {
   BACKGROUND_GRADE_INTERVALS,
   type BackgroundGradeInterval
 } from '../../shared/api/runtime/types.ts'
+import { useSnackbar } from '../../shared/hooks'
 
 const intervalLabels: Record<BackgroundGradeInterval, string> = {
   15: 'Каждые 15 минут',
@@ -22,7 +23,12 @@ const intervalLabels: Record<BackgroundGradeInterval, string> = {
   120: 'Каждые 2 часа'
 }
 
-const GradeNotifications = () => {
+interface GradeNotificationsProps {
+  compact?: boolean
+}
+
+const GradeNotifications = ({ compact = false }: GradeNotificationsProps) => {
+  const [snackbar, showSnackbar] = useSnackbar()
   const [settings, setSettings] = useState(() =>
     backgroundGradeNotifications.getSettings()
   )
@@ -41,8 +47,11 @@ const GradeNotifications = () => {
         })
       )
     } catch (error) {
-      console.error('Unable to change grade notification settings', error)
       setSettings(previousSettings)
+      showSnackbar({
+        title: enabled ? 'Не включилось' : 'Не выключилось',
+        subtitle: error instanceof Error ? error.message : 'Неизвестная ошибка'
+      })
     }
   }
 
@@ -63,25 +72,48 @@ const GradeNotifications = () => {
         })
       )
     } catch (error) {
-      console.error('Unable to change grade check interval', error)
       setSettings(previousSettings)
+      showSnackbar({
+        title: 'Не удалось сменить частоту',
+        subtitle: error instanceof Error ? error.message : 'Неизвестная ошибка'
+      })
     }
+  }
+
+  const selectValue = BACKGROUND_GRADE_INTERVALS.includes(
+    settings.intervalMinutes
+  )
+    ? settings.intervalMinutes
+    : 30
+
+  const toggle = (
+    <SimpleCell
+      multiline
+      before={<Icon28Notifications />}
+      after={
+        <Switch
+          checked={settings.enabled}
+          onChange={(event) => updateEnabled(event.currentTarget.checked)}
+        />
+      }
+      subtitle='Проверять оценки в фоне и показывать уведомления'
+    >
+      Уведомления об оценках
+    </SimpleCell>
+  )
+
+  if (compact) {
+    return (
+      <>
+        {toggle}
+        {snackbar}
+      </>
+    )
   }
 
   return (
     <Group header={<Header size='s'>Оценки</Header>}>
-      <SimpleCell
-        before={<Icon28Notifications />}
-        after={
-          <Switch
-            checked={settings.enabled}
-            onChange={(event) => updateEnabled(event.currentTarget.checked)}
-          />
-        }
-        subtitle='Проверять оценки в фоне и показывать уведомления'
-      >
-        Уведомления об оценках
-      </SimpleCell>
+      {toggle}
       <FormItem
         hidden={!settings.enabled}
         top='Частота проверки'
@@ -89,7 +121,7 @@ const GradeNotifications = () => {
       >
         <NativeSelect
           disabled={!settings.enabled}
-          value={settings.intervalMinutes}
+          value={selectValue}
           onChange={updateInterval}
         >
           {BACKGROUND_GRADE_INTERVALS.map((interval) => (
@@ -99,6 +131,7 @@ const GradeNotifications = () => {
           ))}
         </NativeSelect>
       </FormItem>
+      {snackbar}
     </Group>
   )
 }

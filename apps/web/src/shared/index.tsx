@@ -12,6 +12,7 @@ export { setDefaultMark } from './utils/marks/setDefaultMark.ts'
 export {
   clearAuthData,
   DIARY_REQUEST_FAILED_EVENT,
+  type DiaryRequestFailedDetail,
   emitRequestFailed,
   hasAuthData
 } from './utils/session'

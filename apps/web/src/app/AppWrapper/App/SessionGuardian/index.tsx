@@ -1,13 +1,23 @@
-import { diaryApi, getSavedAccount, hasSavedCredentials } from '@runtime-api'
+import {
+  backgroundGradeNotifications,
+  clearSavedCredentials,
+  diaryApi,
+  getSavedAccount,
+  hasSavedCredentials,
+  reloginWithSavedCredentials
+} from '@runtime-api'
 import { useDiaryRegion, useLoginDiagnostics } from '@store'
 import {
   useActiveVkuiLocation,
   useRouteNavigator
 } from '@vkontakte/vk-mini-apps-router'
 import { useEffect, useRef } from 'react'
+import { resetLoginFailCount } from '../../../../pages/LoginForm/diagnostics/failCounter'
+import { saveData } from '../../../../pages/LoginForm/helpers'
 import {
   clearAuthData,
   DIARY_REQUEST_FAILED_EVENT,
+  type DiaryRequestFailedDetail,
   hasAuthData,
   isApiError
 } from '../../../../shared'
@@ -26,13 +36,15 @@ const checkSession = async (): Promise<'alive' | 'expired' | 'unknown'> => {
 const SessionGuardian = () => {
   const routeNavigator = useRouteNavigator()
   const { modal } = useActiveVkuiLocation()
-  const { selectedUrl } = useDiaryRegion()
+  const { selectedUrl, selectRegion } = useDiaryRegion()
   const { openDiagnostics } = useLoginDiagnostics()
 
   const modalRef = useRef(modal)
   modalRef.current = modal
   const regionRef = useRef(selectedUrl)
   regionRef.current = selectedUrl
+  const selectRegionRef = useRef(selectRegion)
+  selectRegionRef.current = selectRegion
   const openRef = useRef(openDiagnostics)
   openRef.current = openDiagnostics
   const handling = useRef(false)
@@ -40,8 +52,9 @@ const SessionGuardian = () => {
 
   useEffect(() => {
     const onRequestFailed = async (event: Event) => {
-      const status =
-        Number((event as CustomEvent<{ status?: unknown }>).detail?.status) || 0
+      const failed = (event as CustomEvent<DiaryRequestFailedDetail>).detail
+      const status = Number(failed?.status) || 0
+      const failedMessage = failed?.message?.trim() || null
       if (
         handling.current ||
         modalRef.current === MODAL_PAGE_LOGIN_DIAGNOSTICS ||
@@ -63,7 +76,8 @@ const SessionGuardian = () => {
           openRef.current({
             reason: 'network',
             diaryUrl: regionRef.current,
-            detail: 'Повторная ошибка запроса внутри приложения',
+            detail:
+              failedMessage || 'Повторная ошибка запроса внутри приложения',
             login: null,
             passwordHash: null,
             getPassword: null
@@ -95,10 +109,31 @@ const SessionGuardian = () => {
 
         const account = await getSavedAccount()
         if (!account || !(await hasSavedCredentials())) {
+          // Нет сохранённого пароля (веб или Госуслуги) - только выход.
           clearAuthData()
+          await backgroundGradeNotifications.clearSession()
           await routeNavigator.replace('/')
           return
         }
+
+        // Тихий перелогин - модалку открываем, только если перелогин не удался.
+        const response = await reloginWithSavedCredentials()
+        if (!isApiError(response) && response.data?.token) {
+          selectRegionRef.current(account.diaryUrl)
+          saveData(response.data)
+          resetLoginFailCount()
+          window.location.reload()
+          return
+        }
+
+        if (isApiError(response) && response.status === 401) {
+          await clearSavedCredentials()
+          clearAuthData()
+          await backgroundGradeNotifications.clearSession()
+          await routeNavigator.replace('/')
+          return
+        }
+
         openRef.current({
           reason: 'session',
           diaryUrl: account.diaryUrl,

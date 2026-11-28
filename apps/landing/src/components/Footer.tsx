@@ -14,12 +14,12 @@ export function Footer({ homeHref = '#top' }: FooterProps) {
         <div className='footer-bento'>
           <div className='footer-brand'>
             <a className='footer-brand-link' href={homeHref}>
-              <img src={publicUrl('icon.png')} alt='' aria-hidden='true' />
+              <img src={publicUrl('icon.webp')} alt='' aria-hidden='true' />
               <span className='footer-brand-text'>
                 <b>Дневник СПО</b>
                 <p>
-                  Независимый проект. Не является официальным приложением
-                  Сетевого города и АО «ИРТех».
+                  Независимый проект. Не официальное приложение Сетевого города
+                  и АО «ИРТех».
                 </p>
               </span>
             </a>

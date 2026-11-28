@@ -12,13 +12,11 @@ export const RecentMarks: FC<{
   shouldReverse?: boolean
 }> = ({ lessonsState, shouldReverse }) => {
   const data = transformData(lessonsState)
-
-  if (shouldReverse) {
-    data.reverse()
-  }
+  if (shouldReverse) data.reverse() // transformData всегда новый массив
 
   return (
     <HorizontalScroll
+      className='recentMarks'
       showArrows
       getScrollToLeft={(i) => i - 120}
       getScrollToRight={(i) => i + 120}

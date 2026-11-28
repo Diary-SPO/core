@@ -43,7 +43,7 @@ export function Download({ onWebClick }: DownloadProps) {
       <div className='download-card reveal'>
         <div>
           <h2>Скачать Дневник СПО</h2>
-          <p>Android · бесплатно. Выберите удобный способ установки.</p>
+          <p>Android · бесплатно. Установите через RuStore или APK.</p>
           <div className='cta'>
             <a
               className='btn btn-primary btn-lg'
@@ -85,7 +85,7 @@ export function Download({ onWebClick }: DownloadProps) {
         </div>
         <img
           className='download-icon'
-          src={publicUrl('icon.png')}
+          src={publicUrl('icon.webp')}
           alt='Иконка приложения Дневник СПО'
           loading='lazy'
         />
