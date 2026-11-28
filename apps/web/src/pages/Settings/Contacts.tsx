@@ -12,8 +12,8 @@ const Contacts = () => {
         }
         subtitle='Сайт приложения'
       >
-        <Link target='_blank' href='https://diary-spo.github.io/'>
-          diary-spo.github.io
+        <Link target='_blank' href='https://diary-spo.ru/'>
+          diary-spo.ru
         </Link>
       </SimpleCell>
       <SimpleCell
