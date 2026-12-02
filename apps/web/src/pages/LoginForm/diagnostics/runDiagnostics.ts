@@ -45,7 +45,7 @@ export interface DiagnosticsResult {
 export const DIAGNOSTIC_STEP_LABELS = [
   'Подключение к интернету',
   'VPN',
-  'Дневник отвечает',
+  'Сервер дневника',
   'Проверка входа в дневник',
   'Хранилище приложения',
   'Поиск вашего региона'
@@ -121,7 +121,7 @@ const checkDiary = async (
   diaryUrl: string,
   probe: DiaryProbeResult | null
 ): Promise<DiagnosticStepResult> => {
-  const base = { id: 'diary' as const, label: 'Дневник отвечает' }
+  const base = { id: 'diary' as const, label: 'Сервер дневника' }
   // В web-сборке нативного зонда нет, остаётся старая проверка WebView.
   if (!probe || probe.main === 'unsupported') {
     try {
@@ -142,7 +142,16 @@ const checkDiary = async (
       detail: 'Главная страница дневника открылась («Сетевой город»)'
     }
   }
-  if (probe.main === 'blocked' || probe.main === 'maintenance') {
+  if (probe.main === 'maintenance') {
+    return {
+      ...base,
+      status: 'fail',
+      detail: probe.mainDetail
+        ? `Технические работы в дневнике (${probe.mainDetail})`
+        : 'Технические работы в дневнике — сайт временно недоступен'
+    }
+  }
+  if (probe.main === 'blocked') {
     return {
       ...base,
       status: 'fail',

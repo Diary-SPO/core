@@ -1,1 +1,5 @@
-export { useScheduleData } from './useScheduleData'
+export {
+  hasCachedLessons,
+  readCachedLessons,
+  useScheduleData
+} from './useScheduleData'

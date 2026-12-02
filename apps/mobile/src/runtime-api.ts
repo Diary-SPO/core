@@ -59,6 +59,11 @@ import {
   syncBackgroundGradeSession
 } from './background-grade-notifications.ts'
 import { getDiaryCookies, setDiaryCookie } from './diary-cookies.ts'
+import {
+  classifyMainPage,
+  looksLikeMaintenance,
+  probeStatus
+} from './probe-classify.ts'
 
 export {
   APP_UPDATE_PROMPT_EVENT,
@@ -485,19 +490,6 @@ const readProbeMessage = (data: unknown): string | null => {
   return typeof message === 'string' && message ? message : null
 }
 
-const isDiaryHomePage = (data: unknown): boolean =>
-  String(data ?? '')
-    .toLowerCase()
-    .includes('сетевой город')
-
-const probeStatus = (status: number, ok: boolean): DiaryProbeOutcome => {
-  if (status === 0) return 'unreachable'
-  if (status === 200) return ok ? 'ok' : 'unexpected'
-  if (status === 403 || status === 429 || status === 477) return 'blocked'
-  if (status >= 500) return 'maintenance'
-  return 'unexpected'
-}
-
 // Проба через CapacitorHttp, как настоящие запросы: WebView fetch может
 // пройти, даже когда нативный TLS-стек отклоняет соединение.
 export const probeDiary: ProbeDiary = async (baseUrl) => {
@@ -533,8 +525,17 @@ export const probeDiary: ProbeDiary = async (baseUrl) => {
       readTimeout
     })
     mainStatus = home.status
-    mainDetail = `${home.status}${isDiaryHomePage(home.data) ? ' «Сетевой город»' : ''}`
-    main = probeStatus(home.status, isDiaryHomePage(home.data))
+
+    const {
+      main: mainOutcome,
+      maintenance: homeMaintenance,
+      isDiary: homeIsDiary
+    } = classifyMainPage(home.status, home.data)
+
+    mainDetail = `${home.status}${
+      homeMaintenance ? ' техработы' : homeIsDiary ? ' «Сетевой город»' : ''
+    }`
+    main = mainOutcome
 
     const login = await CapacitorHttp.request({
       method: 'POST',
@@ -552,11 +553,16 @@ export const probeDiary: ProbeDiary = async (baseUrl) => {
     })
     status = login.status
     const message = readProbeMessage(login.data)
+    const authMaintenance =
+      login.status >= 500 || looksLikeMaintenance(login.data)
     // См. DiaryProbeResult: 401 "неверный пароль" = стек жив.
+    // Страница техработ не считается работающим входом.
     auth =
-      login.status === 401 && message
+      login.status === 401 && message && !authMaintenance
         ? 'ok'
-        : probeStatus(login.status, login.status === 200)
+        : authMaintenance
+          ? 'maintenance'
+          : probeStatus(login.status, login.status === 200)
     detail = message ? `${login.status} «${message}»` : `${login.status}`
   } catch (error) {
     detail = error instanceof Error ? error.message : String(error)

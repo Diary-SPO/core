@@ -42,7 +42,7 @@ const Achievements: FC<Props> = ({ id }) => {
   const [markCounts, setMarkCounts] =
     useState<Nullable<Record<number, number>>>(null)
 
-  const saveData = (marks: PerformanceCurrent) => {
+  const saveData = (marks: PerformanceCurrent, persist = true) => {
     if (!marks.daysWithMarksForSubject.length) {
       return
     }
@@ -50,8 +50,23 @@ const Achievements: FC<Props> = ({ id }) => {
     saveStatisticsData(marks)
     setMarksForSubject(marks)
 
-    localStorage.setItem('lastMarksFetchTime', String(Date.now()))
-    localStorage.setItem('savedMarks', JSON.stringify(marks))
+    if (persist) {
+      localStorage.setItem('lastMarksFetchTime', String(Date.now()))
+      localStorage.setItem('savedMarks', JSON.stringify(marks))
+    }
+  }
+
+  const readSavedMarks = (): PerformanceCurrent | null => {
+    try {
+      const raw = localStorage.getItem('savedMarks')
+      if (!raw) return null
+      const parsed = JSON.parse(raw)
+      return parsed && Array.isArray(parsed.daysWithMarksForSubject)
+        ? (parsed as PerformanceCurrent)
+        : null
+    } catch {
+      return null
+    }
   }
 
   const saveStatisticsData = (marks: PerformanceCurrent) => {
@@ -102,13 +117,25 @@ const Achievements: FC<Props> = ({ id }) => {
       )
 
       if (isApiError(marks) || !('daysWithMarksForSubject' in marks)) {
-        localStorage.removeItem('savedMarks')
+        // Ошибка загрузки: НЕ удаляем кеш, показываем сохранённые данные.
+        const cached = readSavedMarks()
+        if (cached) {
+          saveData(cached, false)
+          setIsError(false)
+        }
         return
       }
 
       saveData(marks)
     } catch {
-      setIsError(true)
+      // Сеть/дневник недоступны: держим кеш, полноэкранная ошибка - только если показать нечего.
+      const cached = readSavedMarks()
+      if (cached) {
+        saveData(cached, false)
+        setIsError(false)
+      } else {
+        setIsError(true)
+      }
     } finally {
       setIsLoading(false)
     }
@@ -158,7 +185,20 @@ const Achievements: FC<Props> = ({ id }) => {
 
         {!isLoading && !isError && <Suspense id='tab'>{activeTab}</Suspense>}
 
-        {isError && <ErrorPlaceholder />}
+        {isError && (
+          <ErrorPlaceholder
+            onClick={() => fetchMarks(true)}
+            onShowCache={
+              readSavedMarks()
+                ? () => {
+                    const cached = readSavedMarks()
+                    if (cached) saveData(cached, false)
+                    setIsError(false)
+                  }
+                : undefined
+            }
+          />
+        )}
       </PullToRefresh>
 
       {snackbar}

@@ -3,11 +3,18 @@ export const DIARY_REQUEST_FAILED_EVENT = 'diary-request-failed'
 export type DiaryRequestFailedDetail = {
   status: number
   message?: string | null
+  /**
+   * Ошибка пришла по явному действию пользователя (pull-to-refresh, «Попробовать снова»).
+   * Полноэкранную проверку подключения показываем только тогда; при тихом
+   * обновлении/открытии приложения отдаём кеш и не дёргаем диагностику.
+   */
+  userInitiated?: boolean
 }
 
 export const emitRequestFailed = (
   status: number,
-  message?: string | null
+  message?: string | null,
+  options?: { userInitiated?: boolean }
 ): void => {
   try {
     if (typeof window === 'undefined') return
@@ -15,7 +22,8 @@ export const emitRequestFailed = (
       new CustomEvent(DIARY_REQUEST_FAILED_EVENT, {
         detail: {
           status,
-          message: message || null
+          message: message || null,
+          userInitiated: options?.userInitiated ?? false
         } satisfies DiaryRequestFailedDetail
       })
     )

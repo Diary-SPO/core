@@ -48,7 +48,6 @@ const SessionGuardian = () => {
   const openRef = useRef(openDiagnostics)
   openRef.current = openDiagnostics
   const handling = useRef(false)
-  const lastNetworkFailureAt = useRef(0)
 
   useEffect(() => {
     const onRequestFailed = async (event: Event) => {
@@ -63,21 +62,21 @@ const SessionGuardian = () => {
         return
       }
 
-      // Разовый сбой сети - только снекбар, модалка на повторе.
       // 4xx кроме 401 и 429 - не наша поляна, шаги будут зелёными.
       if (status !== 401) {
         if (status !== 0 && status < 500) return
-        const now = Date.now()
-        const firstTime = now - lastNetworkFailureAt.current > 120_000
-        lastNetworkFailureAt.current = now
-        if (firstTime) return
+
+        // При открытии приложения и тихом обновлении показываем кеш, а не
+        // полноэкранную проверку подключения. Диагностику открываем только
+        // когда пользователь сам потянул обновить / попросил повторить.
+        if (!failed?.userInitiated) return
+
         handling.current = true
         try {
           openRef.current({
             reason: 'network',
             diaryUrl: regionRef.current,
-            detail:
-              failedMessage || 'Повторная ошибка запроса внутри приложения',
+            detail: failedMessage || 'Ошибка запроса при обновлении',
             login: null,
             passwordHash: null,
             getPassword: null
