@@ -43,7 +43,7 @@
     "gh-pages": "^6.3.0"
   },
   "browserslist": {
-    "production": ["Chrome >= 90", "Android >= 90"],
+    "production": ["Chrome >= 90", "Android >= 90", "safari >= 15.4"],
     "development": [
       "last 1 chrome version",
       "last 1 firefox version",

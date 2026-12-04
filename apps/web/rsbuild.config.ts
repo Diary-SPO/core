@@ -25,17 +25,9 @@ export default defineConfig({
   plugins: [pluginReact(), pluginBasicSsl()],
   output: {
     // polyfill: 'usage',
-    minify: {
-      jsOptions: {
-        minimizerOptions: {
-          compress: {
-            drop_console: true,
-            drop_debugger: true
-          }
-        }
-      }
-    },
-    cleanDistPath: true
+    minify: true,
+    cleanDistPath: true,
+    inlineScripts: true
   },
   server: {
     port: 5173,
@@ -69,7 +61,7 @@ export default defineConfig({
   },
   performance: {
     chunkSplit: {
-      strategy: 'all-in-one'
+      strategy: 'split-by-experience'
     }
   }
 })
