@@ -6,13 +6,11 @@
  * возвращая отформатированную строку, представляющую дату урока.
  */
 
-export const formatLessonDate = (dateString: Date | string) => {
-  const date = new Date(dateString)
-  const options: Intl.DateTimeFormatOptions = {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  }
+const FORMATTER = new Intl.DateTimeFormat('ru-RU', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric'
+})
 
-  return date.toLocaleDateString('ru-RU', options)
-}
+export const formatLessonDate = (dateString: Date | string): string =>
+  FORMATTER.format(new Date(dateString))
