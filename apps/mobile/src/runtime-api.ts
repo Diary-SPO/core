@@ -24,7 +24,6 @@ import {
 import type { ResponseLogin } from '@diary-spo/shared'
 import type {
   AdsController,
-  AdsMode,
   AdsStatus,
   ApiResponse,
   AppIconController,
@@ -101,12 +100,8 @@ const diaryAppearance = registerPlugin<DiaryAppearancePlugin>('DiaryAppearance')
 
 interface DiaryAdsPlugin {
   getStatus(): Promise<AdsStatus>
-  configure(options: { mode: AdsMode; disabled: boolean }): Promise<AdsStatus>
+  configure(options: { disabled: boolean }): Promise<AdsStatus>
   triggerAppOpen(): Promise<void>
-  setAppearance(options: {
-    background: string
-    foreground: string
-  }): Promise<void>
   addListener(
     eventName: 'statusChanged',
     listenerFunc: (status: AdsStatus) => void
@@ -117,7 +112,6 @@ const diaryAds = registerPlugin<DiaryAdsPlugin>('DiaryAds')
 
 const webAdsStatus: AdsStatus = {
   supported: false,
-  mode: 'appOpen',
   disabled: false,
   lastAppOpenAt: 0
 }
@@ -147,9 +141,6 @@ export const ads: AdsController = {
   },
   triggerAppOpen: async () => {
     if (Capacitor.isNativePlatform()) await diaryAds.triggerAppOpen()
-  },
-  setAppearance: async (options) => {
-    if (Capacitor.isNativePlatform()) await diaryAds.setAppearance(options)
   }
 }
 

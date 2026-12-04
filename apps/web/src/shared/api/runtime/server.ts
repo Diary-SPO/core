@@ -35,7 +35,6 @@ export const backgroundGradeNotifications: BackgroundGradeNotifications = {
 
 const defaultAdsStatus: AdsStatus = {
   supported: false,
-  mode: 'appOpen',
   disabled: false,
   lastAppOpenAt: 0
 }
@@ -48,8 +47,7 @@ export const ads: AdsController = {
     return () => undefined
   },
   configure: async () => defaultAdsStatus,
-  triggerAppOpen: async () => undefined,
-  setAppearance: async () => undefined
+  triggerAppOpen: async () => undefined
 }
 
 export const appIcon: AppIconController = {
