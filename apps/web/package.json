@@ -23,7 +23,7 @@
     "@vkontakte/vk-bridge": "3.0.2",
     "@vkontakte/vk-bridge-react": "2.0.1",
     "@vkontakte/vk-mini-apps-router": "1.8.6",
-    "@vkontakte/vkui": "8.4.0",
+    "@vkontakte/vkui": "8.5.2",
     "bun": "^1.2.0",
     "date-fns": "^3.6.0",
     "react": "^18.3.1",
