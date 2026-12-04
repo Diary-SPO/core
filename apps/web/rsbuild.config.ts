@@ -25,7 +25,17 @@ export default defineConfig({
   plugins: [pluginReact(), pluginBasicSsl()],
   output: {
     // polyfill: 'usage',
-    minify: true
+    minify: {
+      jsOptions: {
+        minimizerOptions: {
+          compress: {
+            drop_console: true,
+            drop_debugger: true
+          }
+        }
+      }
+    },
+    cleanDistPath: true
   },
   server: {
     port: 5173,
@@ -55,6 +65,11 @@ export default defineConfig({
     },
     entry: {
       index: './src/main.tsx'
+    }
+  },
+  performance: {
+    chunkSplit: {
+      strategy: 'all-in-one'
     }
   }
 })

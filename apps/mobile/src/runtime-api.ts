@@ -1034,19 +1034,35 @@ export const diaryApi: DiaryApi = {
   getOrganization: () => execute(() => client.getOrganization())
 }
 
-if (storedStudentId > 0 && getStoredCookie()) {
-  void syncBackgroundGradeSession(
-    getStoredCookie(),
-    storedStudentId,
-    activeBaseUrl
-  ).catch((error) =>
-    console.error('Unable to sync background grade session', error)
-  )
+// Не-критичную инициализацию откладываем до простоя главного потока, чтобы
+// нативные вызовы (BackgroundRunner, CapacitorUpdater) не конкурировали с
+// первой отрисовкой за CPU и bridge.
+const scheduleIdle = (task: () => void): void => {
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(task, { timeout: 2000 })
+    return
+  }
+  setTimeout(task, 0)
 }
 
-void startAppUpdater().catch((error) =>
-  console.warn('App updater failed to start', error)
-)
+const storedCookie = getStoredCookie()
+if (storedStudentId > 0 && storedCookie) {
+  scheduleIdle(() => {
+    void syncBackgroundGradeSession(
+      storedCookie,
+      storedStudentId,
+      activeBaseUrl
+    ).catch((error) =>
+      console.error('Unable to sync background grade session', error)
+    )
+  })
+}
+
+scheduleIdle(() => {
+  void startAppUpdater().catch((error) =>
+    console.warn('App updater failed to start', error)
+  )
+})
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('diary-native')
