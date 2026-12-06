@@ -2,7 +2,7 @@ import type { Day, Gradebook, Timetable } from '@diary-spo/shared'
 import { useLessonModal } from '@store'
 import { useRouteNavigator } from '@vkontakte/vk-mini-apps-router'
 import { Card, Group, Placeholder } from '@vkontakte/vkui'
-import type { FC } from 'react'
+import { type FC, memo } from 'react'
 import { dayAnchorId, lessonAnchorId, toISODate } from '../../../../shared'
 import {
   GRAY,
@@ -17,6 +17,17 @@ import LessonHeader from '../LessonHeader.tsx'
 interface IDailyCard {
   lesson: Day
 }
+
+// Порядок совпадает с Date.getDay(): 0 — воскресенье.
+const RUS_WEEKDAYS = [
+  'воскресенье',
+  'понедельник',
+  'вторник',
+  'среда',
+  'четверг',
+  'пятница',
+  'суббота'
+] as const
 
 const DailyCard: FC<IDailyCard> = ({ lesson }) => {
   const routeNavigator = useRouteNavigator()
@@ -47,9 +58,7 @@ const DailyCard: FC<IDailyCard> = ({ lesson }) => {
   const currentDate = new Date()
   const lessonDate = new Date(lesson.date)
   const formattedLessonDate = formatLessonDate(lesson.date)
-  const lessonDayOfWeek = lessonDate.toLocaleString('ru', {
-    weekday: 'long'
-  })
+  const lessonDayOfWeek = RUS_WEEKDAYS[lessonDate.getDay()]
 
   if (lessonDayOfWeek === 'воскресенье') {
     return
@@ -105,4 +114,4 @@ const DailyCard: FC<IDailyCard> = ({ lesson }) => {
   )
 }
 
-export default DailyCard
+export default memo(DailyCard)

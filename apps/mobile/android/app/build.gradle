@@ -3,10 +3,6 @@ apply plugin: 'com.android.application'
 def appMetricaApiKey = providers.gradleProperty('APPMETRICA_API_KEY')
     .orElse(providers.environmentVariable('APPMETRICA_API_KEY'))
     .getOrElse('')
-def bannerAdUnitIdOverride = providers.gradleProperty('YANDEX_BANNER_AD_UNIT_ID')
-    .orElse(providers.environmentVariable('YANDEX_BANNER_AD_UNIT_ID'))
-    .getOrNull()
-def bannerAdUnitId = bannerAdUnitIdOverride ?: 'R-M-20461125-2'
 def appOpenAdUnitId = providers.gradleProperty('YANDEX_APP_OPEN_AD_UNIT_ID')
     .orElse(providers.environmentVariable('YANDEX_APP_OPEN_AD_UNIT_ID'))
     .getOrElse('R-M-20461125-4')
@@ -34,13 +30,12 @@ android {
         applicationId "io.github.diaryspo"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 13
-        versionName "4.5.0" + versionSuffix
+        versionCode 14
+        versionName "4.5.1" + versionSuffix
         buildConfigField "String", "APPMETRICA_API_KEY", groovy.json.JsonOutput.toJson(appMetricaApiKey)
         // Канал распространения: rustore | github | landing. Уходит в AppMetrica
         // событием install_source, чтобы источники установок различались.
         buildConfigField "String", "INSTALL_SOURCE", groovy.json.JsonOutput.toJson(installSource)
-        buildConfigField "String", "YANDEX_BANNER_AD_UNIT_ID", groovy.json.JsonOutput.toJson(bannerAdUnitId)
         buildConfigField "String", "YANDEX_APP_OPEN_AD_UNIT_ID", groovy.json.JsonOutput.toJson(appOpenAdUnitId)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -84,7 +79,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation 'androidx.security:security-crypto:1.1.0'
     implementation 'io.appmetrica.analytics:analytics:8.6.0'
-    implementation 'com.yandex.android:mobileads:8.6.0'
+    implementation 'com.yandex.android:mobileads:8.7.1'
     implementation 'ru.rustore.sdk:appupdate:10.5.2'
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"

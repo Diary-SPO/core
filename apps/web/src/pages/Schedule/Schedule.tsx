@@ -1,4 +1,3 @@
-import type { Day } from '@diary-spo/shared'
 import { useLessonFocus, useLessonModal } from '@store'
 import { useRouteNavigator } from '@vkontakte/vk-mini-apps-router'
 import { Div, Group, Header, PullToRefresh } from '@vkontakte/vkui'
@@ -18,7 +17,7 @@ import { MODAL_PAGE_LESSON } from '../../shared/config'
 import { RecentMarks } from '../../widgets'
 import type { Props } from '../types.ts'
 
-import { useScheduleData } from './api'
+import { hasCachedLessons, readCachedLessons, useScheduleData } from './api'
 import { Layout } from './layout'
 import { getWeekString } from './lib'
 
@@ -50,10 +49,14 @@ const Schedule: FC<Props> = ({ id }) => {
     data: lessonsState,
     showSnackbar,
     setData,
-    snackbar
+    snackbar,
+    setIsError
   } = useScheduleData()
 
-  const getLessons = async () => getActualUserLessons(startDate, endDate)
+  const getLessons = async (options?: {
+    userInitiated?: boolean
+    silent?: boolean
+  }) => getActualUserLessons(startDate, endDate, options)
 
   const { focus, clearFocus } = useLessonFocus()
   const { setData: setLessonModal } = useLessonModal()
@@ -91,8 +94,9 @@ const Schedule: FC<Props> = ({ id }) => {
         (item) => toISODate(new Date(item.date)) === focus.dateISO
       )
       const index =
-        day?.lessons?.findIndex((lesson) => lesson.name === focus.subjectName) ??
-        -1
+        day?.lessons?.findIndex(
+          (lesson) => lesson.name === focus.subjectName
+        ) ?? -1
       return index
     }
 
@@ -201,21 +205,31 @@ const Schedule: FC<Props> = ({ id }) => {
   const getDataOnMount = () => {
     if (focus) return
 
-    const savedLessons = localStorage.getItem('savedLessons')
+    const savedLessons = readCachedLessons()
 
-    if (!savedLessons || isNeedToUpdateCache('lastLessonsFetchTime')) {
-      getLessons()
+    // Кеш есть - сразу показываем его (даже если есть соединение), плашка + тихое обновление в фоне.
+    if (savedLessons && savedLessons.length > 0) {
+      setData(savedLessons)
+
+      // Плашка при открытии, что данные взяты из кеша.
+      showSnackbar({
+        layout: 'vertical',
+        action: 'Загрузить новые',
+        onActionClick: () => getLessons(),
+        title: 'Данные взяты из кеша'
+      })
+
+      if (isNeedToUpdateCache('lastLessonsFetchTime')) {
+        // Фоновое обновление при открытии: при ошибке подключения остаёмся на кеше,
+        // без полноэкранной проверки ошибок и без прятания кеша под загрузкой.
+        void getLessons({ silent: true })
+      }
+
       return
     }
 
-    showSnackbar({
-      layout: 'vertical',
-      action: 'Загрузить новые',
-      onActionClick: getLessons,
-      title: 'Данные взяты из кеша'
-    })
-
-    setData(JSON.parse(savedLessons) as Day[])
+    // Кеша нет - обычная загрузка.
+    void getLessons()
   }
 
   useEffect(getDataOnMount, [])
@@ -248,7 +262,19 @@ const Schedule: FC<Props> = ({ id }) => {
   )
 
   if (isError) {
-    return <ErrorPlaceholder onClick={getLessons} />
+    return (
+      <ErrorPlaceholder
+        onClick={() => getLessons({ userInitiated: true })}
+        onShowCache={
+          hasCachedLessons()
+            ? () => {
+                setData(readCachedLessons() ?? [])
+                setIsError(false)
+              }
+            : undefined
+        }
+      />
+    )
   }
 
   const slideClass =
@@ -260,7 +286,10 @@ const Schedule: FC<Props> = ({ id }) => {
 
   return (
     <Layout id={id}>
-      <PullToRefresh onRefresh={getLessons} isFetching={isLoading}>
+      <PullToRefresh
+        onRefresh={() => getLessons({ userInitiated: true })}
+        isFetching={isLoading}
+      >
         <Div className='diary-schedule-flush'>
           <Group header={MarksHeader}>
             <div key={`marks-${slideKey}`} className={slideClass}>

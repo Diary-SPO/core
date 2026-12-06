@@ -7,21 +7,13 @@ import {
   Group,
   Header,
   Input,
-  NativeSelect,
   Panel,
   Subhead,
   Text
 } from '@vkontakte/vkui'
-import { type ChangeEvent, type FC, useState } from 'react'
+import { type FC, useState } from 'react'
 import { PanelHeaderWithBack } from '../../../shared'
-import type { AdsMode } from '../../../shared/api/runtime/types'
 import { useSnackbar } from '../../../shared/hooks'
-import {
-  ADS_MODE_LABELS,
-  getAdsMode,
-  isAdsDisabledByPromo,
-  setAdsMode
-} from '../../../shared/utils/ads'
 import {
   enterPromoCode,
   getActivePromoCodes,
@@ -32,20 +24,10 @@ import type { Props } from '../../types.ts'
 import './index.css'
 
 const AdsSettings: FC<Props> = ({ id }) => {
-  const [mode, setMode] = useState<AdsMode>(getAdsMode)
   const [code, setCode] = useState('')
   const [activeCodes, setActiveCodes] =
     useState<PromoCode[]>(getActivePromoCodes)
   const [snackbar, showSnackbar] = useSnackbar()
-
-  const handleModeChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const next = event.currentTarget.value as AdsMode
-    setMode(next)
-    setAdsMode(next)
-    if (isAdsDisabledByPromo()) {
-      showSnackbar({ title: 'Реклама отключена промокодом' })
-    }
-  }
 
   const handleCodeSubmit = () => {
     const result = enterPromoCode(code)
@@ -71,18 +53,6 @@ const AdsSettings: FC<Props> = ({ id }) => {
   return (
     <Panel nav={id}>
       <PanelHeaderWithBack title='Реклама' />
-
-      <Group header={<Header size='s'>Формат</Header>}>
-        <FormItem top='Как показывать рекламу'>
-          <NativeSelect value={mode} onChange={handleModeChange}>
-            {(Object.keys(ADS_MODE_LABELS) as AdsMode[]).map((value) => (
-              <option key={value} value={value}>
-                {ADS_MODE_LABELS[value]}
-              </option>
-            ))}
-          </NativeSelect>
-        </FormItem>
-      </Group>
 
       <Group header={<Header size='s'>Промокод</Header>}>
         <FormItem top='Введите промокод'>

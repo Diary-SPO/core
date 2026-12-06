@@ -12,7 +12,7 @@ import {
   Title
 } from '@vkontakte/vkui'
 import { formatDistance } from 'date-fns'
-import { ru } from 'date-fns/locale'
+import { ru } from 'date-fns/locale/ru'
 import { type FC, useEffect, useState } from 'react'
 
 import { handleResponse, isApiError } from '../shared'

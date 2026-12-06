@@ -32,9 +32,9 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
   {
     id: 'ads',
     title: 'Реклама',
-    subtitle: 'Формат и промокоды',
+    subtitle: 'Промокоды',
     path: PAGE_SETTINGS_ADS,
-    keywords: ['реклама', 'баннер', 'промокод', 'открытие']
+    keywords: ['реклама', 'промокод', 'отключить']
   },
   {
     id: 'appearance',
@@ -117,13 +117,6 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
 ]
 
 export const SETTINGS_ITEMS: SettingsCatalogItem[] = [
-  {
-    id: 'ads-mode',
-    title: 'Формат рекламы',
-    subtitle: 'При открытии или верхний баннер',
-    keywords: ['реклама', 'баннер', 'открытие', 'формат'],
-    path: PAGE_SETTINGS_ADS
-  },
   {
     id: 'ads-promo',
     title: 'Промокод от рекламы',

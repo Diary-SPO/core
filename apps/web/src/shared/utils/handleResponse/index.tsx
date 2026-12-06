@@ -35,14 +35,18 @@ export const handleResponse = <T extends object>(
   /** Надо ли вызывать errorCallback при 520 ошибке **/
   shouldCallErrorIfFatal = true,
   /** Надо ли вызывать errorCallback при 401 ошибке **/
-  shouldCallErrorIfUnauth = false
+  shouldCallErrorIfUnauth = false,
+  /** Ошибка следствие явного действия пользователя (pull-to-refresh), а не тихого обновления **/
+  userInitiated = false
 ): T | undefined => {
   // console.log('%c[handleResponse]', 'color: green', response)
 
   if (!response) {
     // После выхода залетевшие ответы молча гасим.
     if (hasAuthData()) {
-      emitRequestFailed(0, 'Пустой ответ запроса внутри приложения')
+      emitRequestFailed(0, 'Пустой ответ запроса внутри приложения', {
+        userInitiated
+      })
       showSnackbar?.({
         before: errorIcon,
         title: 'Дневник не ответил',
@@ -78,7 +82,7 @@ export const handleResponse = <T extends object>(
 
       // Сессию разбирает SessionGuardian, тут только уведомляем.
       if (hasAuthData()) {
-        emitRequestFailed(response.status, message)
+        emitRequestFailed(response.status, message, { userInitiated })
         showSnackbar?.({
           before: errorIcon,
           title: 'Нужно войти заново',
@@ -92,7 +96,7 @@ export const handleResponse = <T extends object>(
       }
 
       if (hasAuthData()) {
-        emitRequestFailed(response.status, message)
+        emitRequestFailed(response.status, message, { userInitiated })
         showSnackbar?.({
           before: errorIcon,
           title: 'Дневник отклонил запрос',
@@ -103,7 +107,8 @@ export const handleResponse = <T extends object>(
     }
     default: {
       // 429 и прочие - тихо, у них свой UX.
-      if (response.status >= 500) emitRequestFailed(response.status, message)
+      if (response.status >= 500)
+        emitRequestFailed(response.status, message, { userInitiated })
       errorCallback?.()
       break
     }

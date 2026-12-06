@@ -328,7 +328,7 @@ const LoginForm: FC<Props> = ({ id }) => {
     <FormStatus
       title={
         DIARY_SOURCE === 'direct'
-          ? 'Неофициальный клиент'
+          ? 'Неофициальное приложение для студентов'
           : 'Нам можно доверять'
       }
       mode='default'
